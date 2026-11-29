@@ -89,7 +89,7 @@
   #solution-text .mv.done { color: var(--muted); }
   #solution-text .mv.next { background: var(--accent); color: #14151a; font-weight: 700; }
   #solution-text .mv.todo { color: var(--paper); }
-  #counter { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  #counter { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 0; }
   #moves-line { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
   #moves-line .solved { color: var(--accent); font-weight: 600; }
   .transport { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
@@ -150,18 +150,6 @@
     <div id="stage-hint">Drag to rotate &middot; scroll to zoom</div>
   </section>
   <aside id="panel">
-    <h2>Pick a practice cube</h2>
-    <div id="picker"></div>
-    <h2>Or load your own cube</h2>
-    <input id="facelets" type="text" spellcheck="false" autocomplete="off"
-      placeholder="Paste a 54-letter facelet string (U R F D L B)" maxlength="54">
-    <div class="row">
-      <button class="action" id="load-btn" type="button">Load cube</button>
-      <button class="ghost" id="scramble-btn" type="button">Scramble</button>
-    </div>
-    <p id="cube-error" role="alert"></p>
-    <h2>Solution</h2>
-    <div id="solution-text"></div>
     <div id="counter">Move 0 of 0</div>
     <div id="moves-line">Pick a cube, then press solve.</div>
     <div class="transport">
@@ -181,6 +169,18 @@
       <button class="action" id="solve-btn" type="button">Solve this cube</button>
     </div>
     <p id="status" role="status"></p>
+    <h2>Solution</h2>
+    <div id="solution-text"></div>
+    <h2>Pick a practice cube</h2>
+    <div id="picker"></div>
+    <h2>Or load your own cube</h2>
+    <input id="facelets" type="text" spellcheck="false" autocomplete="off"
+      placeholder="Paste a 54-letter facelet string (U R F D L B)" maxlength="54">
+    <div class="row">
+      <button class="action" id="load-btn" type="button">Load cube</button>
+      <button class="ghost" id="scramble-btn" type="button">Scramble</button>
+    </div>
+    <p id="cube-error" role="alert"></p>
   </aside>
 </main>
 <footer>
