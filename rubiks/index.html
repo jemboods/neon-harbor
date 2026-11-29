@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's cube solver — 3D showcase</title>
+<style>
+  :root {
+    --ink: #0d0e12;
+    --panel: #17181d;
+    --panel-line: #26272e;
+    --paper: #eceae4;
+    --muted: #9a978c;
+    --accent: #ffd500;
+    --field: #101116;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  header { padding: 28px 24px 8px; max-width: 1180px; margin: 0 auto; }
+  header h1 { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); font-size: 15px; max-width: 70ch; }
+  header p strong { color: var(--paper); font-weight: 600; }
+  main {
+    max-width: 1180px; margin: 0 auto; padding: 20px 24px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px;
+    align-items: start;
+  }
+  #stage-wrap {
+    position: relative; border: 1px solid var(--panel-line); border-radius: 14px;
+    background: radial-gradient(120% 90% at 50% 30%, #191a21 0%, #0d0e12 70%);
+    overflow: hidden; aspect-ratio: 1 / 1; max-height: 78vh;
+  }
+  #stage { display: block; width: 100%; height: 100%; touch-action: none; }
+  #stage-hint {
+    position: absolute; left: 14px; bottom: 12px; font-size: 13px; color: var(--muted);
+    background: rgba(13, 14, 18, 0.65); padding: 4px 10px; border-radius: 999px;
+    pointer-events: none;
+  }
+  #panel {
+    background: var(--panel); border: 1px solid var(--panel-line);
+    border-radius: 14px; padding: 18px;
+  }
+  #panel h2 { font-size: 15px; font-weight: 650; margin: 0 0 10px; }
+  #panel h2:not(:first-child) { margin-top: 22px; }
+  #picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  #picker button {
+    background: var(--field); color: var(--paper); border: 1px solid var(--panel-line);
+    border-radius: 8px; padding: 7px 0 6px; font: inherit; font-size: 13px;
+    cursor: pointer; line-height: 1.35;
+  }
+  #picker button small { display: block; color: var(--muted); font-size: 11px; }
+  #picker button:hover { border-color: var(--muted); }
+  #picker button.active { border-color: var(--accent); color: var(--accent); }
+  #picker button.active small { color: var(--accent); }
+  #facelets {
+    width: 100%; background: var(--field); color: var(--paper);
+    border: 1px solid var(--panel-line); border-radius: 8px; padding: 9px 10px;
+    font: inherit; font-size: 13px;
+  }
+  #facelets:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  button.action {
+    background: var(--paper); color: #14151a; border: none; border-radius: 8px;
+    padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button.action:hover { background: #fff; }
+  button.action:disabled { opacity: 0.4; cursor: default; }
+  button.ghost {
+    background: transparent; color: var(--paper); border: 1px solid var(--panel-line);
+    border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  button.ghost:hover { border-color: var(--muted); }
+  button.ghost:disabled { opacity: 0.4; cursor: default; }
+  button.ghost.accent { border-color: var(--accent); color: var(--accent); }
+  #cube-error { color: #ff9d9d; font-size: 13px; margin: 8px 0 0; min-height: 0; }
+  #cube-error:empty { display: none; }
+  #solution-text {
+    font-size: 15px; line-height: 1.9; word-spacing: 2px; min-height: 28px;
+    border-top: 1px solid var(--panel-line); padding-top: 10px;
+  }
+  #solution-text .mv { padding: 1px 2px; border-radius: 4px; }
+  #solution-text .mv.done { color: var(--muted); }
+  #solution-text .mv.next { background: var(--accent); color: #14151a; font-weight: 700; }
+  #solution-text .mv.todo { color: var(--paper); }
+  #counter { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  #moves-line { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  #moves-line .solved { color: var(--accent); font-weight: 600; }
+  .transport { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  .transport select {
+    background: var(--field); color: var(--paper); border: 1px solid var(--panel-line);
+    border-radius: 8px; padding: 8px; font: inherit; font-size: 14px;
+  }
+  .transport label { font-size: 13px; color: var(--muted); }
+  #status { font-size: 13px; color: var(--muted); margin: 14px 0 0; min-height: 20px; }
+  #status:empty { display: none; }
+  footer {
+    max-width: 1180px; margin: 0 auto; padding: 4px 24px 32px;
+    color: var(--muted); font-size: 13px; line-height: 1.6;
+  }
+  footer p { margin: 0 0 8px; max-width: 90ch; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    #stage-wrap { max-height: none; }
+    header h1 { font-size: 23px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #stage-hint { display: none; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <h1>Rubik's cube solver</h1>
+  <p>A two-phase Kociemba solver, solving real cubes in 3D. Our entry took
+  <strong>190 moves</strong> across the 10 practice cubes, against
+  <strong>218</strong> for the house baseline. Drag the cube to look around it.</p>
+</header>
+<main>
+  <section id="stage-wrap" aria-label="3D cube">
+    <canvas id="stage"></canvas>
+    <div id="stage-hint">Drag to rotate &middot; scroll to zoom</div>
+  </section>
+  <aside id="panel">
+    <h2>Pick a practice cube</h2>
+    <div id="picker"></div>
+    <h2>Or load your own cube</h2>
+    <input id="facelets" type="text" spellcheck="false" autocomplete="off"
+      placeholder="Paste a 54-letter facelet string (U R F D L B)" maxlength="54">
+    <div class="row">
+      <button class="action" id="load-btn" type="button">Load cube</button>
+      <button class="ghost" id="scramble-btn" type="button">Scramble</button>
+    </div>
+    <p id="cube-error" role="alert"></p>
+    <h2>Solution</h2>
+    <div id="solution-text"></div>
+    <div id="counter">Move 0 of 0</div>
+    <div id="moves-line">Pick a cube, then press solve.</div>
+    <div class="transport">
+      <button class="ghost" id="reset-btn" type="button">Reset</button>
+      <button class="ghost" id="back-btn" type="button">Step back</button>
+      <button class="action" id="play-btn" type="button">Play</button>
+      <button class="ghost" id="fwd-btn" type="button">Step forward</button>
+      <label for="speed">Speed</label>
+      <select id="speed">
+        <option value="0.5">0.5&times;</option>
+        <option value="1" selected>1&times;</option>
+        <option value="2">2&times;</option>
+        <option value="4">4&times;</option>
+      </select>
+    </div>
+    <div class="row">
+      <button class="action" id="solve-btn" type="button">Solve this cube</button>
+    </div>
+    <p id="status" role="status"></p>
+  </aside>
+</main>
+<footer>
+  <p>Showcase only — this page is not the scored entry. The solver is the same
+  two-phase Kociemba search as entry 01a22752.</p>
+  <p>Practice cubes play the entry's own solutions. A cube you paste or scramble
+  is solved live in your browser with a 2,000,000-node budget per side (the entry
+  used 14,000,000), so it may land a move or two longer. Tables are built in your
+  browser on first solve, which takes a few seconds.</p>
+</footer>
+<script>
+(function () {
+'use strict';
+// ---- cube.ts (entry solver, types stripped) ----
+// The cubie model of the 3x3x3 for rubiks-cube-solver-01: corners and edges with
+// orientations, the six face turns, facelet parsing, and the inverse cube. Written
+// for this entry from Kociemba's model as cubejs implements it; the face-turn
+// permutations and the facelet layout are cubejs's data (see NOTICE).
+
+const FACES = 'URFDLB';
+
+/** Corner slots, in cubejs order: URF UFL ULB UBR DFR DLF DBL DRB. */
+const CORNER_URF = 0;
+const CORNER_UFL = 1;
+const CORNER_ULB = 2;
+const CORNER_UBR = 3;
+const CORNER_DFR = 4;
+const CORNER_DLF = 5;
+const CORNER_DBL = 6;
+const CORNER_DRB = 7;
+
+/** Edge slots, in cubejs order: UR UF UL UB DR DF DL DB FR FL BL BR. */
+const EDGE_UR = 0;
+const EDGE_UF = 1;
+const EDGE_UL = 2;
+const EDGE_UB = 3;
+const EDGE_DR = 4;
+const EDGE_DF = 5;
+const EDGE_DL = 6;
+const EDGE_DB = 7;
+const EDGE_FR = 8;
+const EDGE_FL = 9;
+const EDGE_BL = 10;
+const EDGE_BR = 11;
+
+const N_CORNERS = 8;
+const N_EDGES = 12;
+const N_FACES = 6;
+const N_MOVES = 18;
+/** Move number m is face * 3 + power: power 0 a quarter turn, 1 a half, 2 a counter-quarter. */
+const POWERS_PER_FACE = 3;
+
+/** One face turn: where each cubie goes and how its orientation changes. */
+                           
+                        
+                        
+                        
+                        
+ 
+
+const faceIndex = (face        )         => 9 * FACES.indexOf(face);
+
+/** The facelet numbers of each corner, in Kociemba's net order (see cube.mjs in the kit). */
+const CORNER_FACELET                                 = [
+  [faceIndex('U') + 8, faceIndex('R') + 0, faceIndex('F') + 2],
+  [faceIndex('U') + 6, faceIndex('F') + 0, faceIndex('L') + 2],
+  [faceIndex('U') + 0, faceIndex('L') + 0, faceIndex('B') + 2],
+  [faceIndex('U') + 2, faceIndex('B') + 0, faceIndex('R') + 2],
+  [faceIndex('D') + 2, faceIndex('F') + 8, faceIndex('R') + 6],
+  [faceIndex('D') + 0, faceIndex('L') + 8, faceIndex('F') + 6],
+  [faceIndex('D') + 6, faceIndex('B') + 8, faceIndex('L') + 6],
+  [faceIndex('D') + 8, faceIndex('R') + 8, faceIndex('B') + 6],
+];
+/** The facelet numbers of each edge, in Kociemba's net order. */
+const EDGE_FACELET                                 = [
+  [faceIndex('U') + 5, faceIndex('R') + 1],
+  [faceIndex('U') + 7, faceIndex('F') + 1],
+  [faceIndex('U') + 3, faceIndex('L') + 1],
+  [faceIndex('U') + 1, faceIndex('B') + 1],
+  [faceIndex('D') + 5, faceIndex('R') + 7],
+  [faceIndex('D') + 1, faceIndex('F') + 7],
+  [faceIndex('D') + 3, faceIndex('L') + 7],
+  [faceIndex('D') + 7, faceIndex('B') + 7],
+  [faceIndex('F') + 5, faceIndex('R') + 3],
+  [faceIndex('F') + 3, faceIndex('L') + 5],
+  [faceIndex('B') + 5, faceIndex('L') + 3],
+  [faceIndex('B') + 3, faceIndex('R') + 5],
+];
+const CORNER_COLOR = ['URF', 'UFL', 'ULB', 'UBR', 'DFR', 'DLF', 'DBL', 'DRB'];
+const EDGE_COLOR = ['UR', 'UF', 'UL', 'UB', 'DR', 'DF', 'DL', 'DB', 'FR', 'FL', 'BL', 'BR'];
+
+/** The six quarter turns U R F D L B, as cubie permutations (cubejs's Cube.moves). */
+const BASIC_TURNS                      = [
+  {
+    cp: [CORNER_UBR, CORNER_URF, CORNER_UFL, CORNER_ULB, CORNER_DFR, CORNER_DLF, CORNER_DBL, CORNER_DRB],
+    co: [0, 0, 0, 0, 0, 0, 0, 0],
+    ep: [EDGE_UB, EDGE_UR, EDGE_UF, EDGE_UL, EDGE_DR, EDGE_DF, EDGE_DL, EDGE_DB, EDGE_FR, EDGE_FL, EDGE_BL, EDGE_BR],
+    eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  {
+    cp: [CORNER_DFR, CORNER_UFL, CORNER_ULB, CORNER_URF, CORNER_DRB, CORNER_DLF, CORNER_DBL, CORNER_UBR],
+    co: [2, 0, 0, 1, 1, 0, 0, 2],
+    ep: [EDGE_FR, EDGE_UF, EDGE_UL, EDGE_UB, EDGE_BR, EDGE_DF, EDGE_DL, EDGE_DB, EDGE_DR, EDGE_FL, EDGE_BL, EDGE_UR],
+    eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  {
+    cp: [CORNER_UFL, CORNER_DLF, CORNER_ULB, CORNER_UBR, CORNER_URF, CORNER_DFR, CORNER_DBL, CORNER_DRB],
+    co: [1, 2, 0, 0, 2, 1, 0, 0],
+    ep: [EDGE_UR, EDGE_FL, EDGE_UL, EDGE_UB, EDGE_DR, EDGE_FR, EDGE_DL, EDGE_DB, EDGE_UF, EDGE_DF, EDGE_BL, EDGE_BR],
+    eo: [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0],
+  },
+  {
+    cp: [CORNER_URF, CORNER_UFL, CORNER_ULB, CORNER_UBR, CORNER_DLF, CORNER_DBL, CORNER_DRB, CORNER_DFR],
+    co: [0, 0, 0, 0, 0, 0, 0, 0],
+    ep: [EDGE_UR, EDGE_UF, EDGE_UL, EDGE_UB, EDGE_DF, EDGE_DL, EDGE_DB, EDGE_DR, EDGE_FR, EDGE_FL, EDGE_BL, EDGE_BR],
+    eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  {
+    cp: [CORNER_URF, CORNER_ULB, CORNER_DBL, CORNER_UBR, CORNER_DFR, CORNER_UFL, CORNER_DLF, CORNER_DRB],
+    co: [0, 1, 2, 0, 0, 2, 1, 0],
+    ep: [EDGE_UR, EDGE_UF, EDGE_BL, EDGE_UB, EDGE_DR, EDGE_DF, EDGE_FL, EDGE_DB, EDGE_FR, EDGE_UL, EDGE_DL, EDGE_BR],
+    eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  {
+    cp: [CORNER_URF, CORNER_UFL, CORNER_UBR, CORNER_DRB, CORNER_DFR, CORNER_DLF, CORNER_ULB, CORNER_DBL],
+    co: [0, 0, 1, 2, 0, 0, 2, 1],
+    ep: [EDGE_UR, EDGE_UF, EDGE_UL, EDGE_BR, EDGE_DR, EDGE_DF, EDGE_DL, EDGE_BL, EDGE_FR, EDGE_FL, EDGE_UB, EDGE_DB],
+    eo: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1],
+  },
+];
+
+/** A cube in cubie form: corner/edge permutation and orientation. */
+class Cube {
+  cp          ;
+  co          ;
+  ep          ;
+  eo          ;
+
+  constructor(other       ) {
+    this.cp = other ? other.cp.slice() : [0, 1, 2, 3, 4, 5, 6, 7];
+    this.co = other ? other.co.slice() : [0, 0, 0, 0, 0, 0, 0, 0];
+    this.ep = other ? other.ep.slice() : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    this.eo = other ? other.eo.slice() : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  }
+
+  clone()       {
+    return new Cube(this);
+  }
+
+  /** This cube followed by the turn `t`, restricted to the corners. */
+  multiplyCorners(t          )       {
+    const cp = new Array        (N_CORNERS);
+    const co = new Array        (N_CORNERS);
+    for (let to = 0; to < N_CORNERS; to++) {
+      const from = t.cp[to];
+      cp[to] = this.cp[from];
+      co[to] = (this.co[from] + t.co[to]) % 3;
+    }
+    this.cp = cp;
+    this.co = co;
+    return this;
+  }
+
+  /** This cube followed by the turn `t`, restricted to the edges. */
+  multiplyEdges(t          )       {
+    const ep = new Array        (N_EDGES);
+    const eo = new Array        (N_EDGES);
+    for (let to = 0; to < N_EDGES; to++) {
+      const from = t.ep[to];
+      ep[to] = this.ep[from];
+      eo[to] = (this.eo[from] + t.eo[to]) % 2;
+    }
+    this.ep = ep;
+    this.eo = eo;
+    return this;
+  }
+
+  /** Applies move number `m` (face * 3 + power). */
+  turn(m        )       {
+    const face = BASIC_TURNS[(m / POWERS_PER_FACE) | 0];
+    for (let k = 0; k <= m % POWERS_PER_FACE; k++) this.multiplyCorners(face).multiplyEdges(face);
+    return this;
+  }
+
+  /** Applies a list of move numbers, in order. */
+  apply(moves                   )       {
+    for (const m of moves) this.turn(m);
+    return this;
+  }
+
+  isSolved()          {
+    for (let i = 0; i < N_CORNERS; i++) if (this.cp[i] !== i || this.co[i] !== 0) return false;
+    for (let i = 0; i < N_EDGES; i++) if (this.ep[i] !== i || this.eo[i] !== 0) return false;
+    return true;
+  }
+
+  /** The facelet string in Kociemba order (U, R, F, D, L, B). */
+  toFacelets()         {
+    const out = new Array        (54);
+    for (let i = 0; i < N_FACES; i++) out[9 * i + 4] = FACES[i];
+    for (let i = 0; i < N_CORNERS; i++) {
+      for (let n = 0; n < 3; n++) {
+        out[CORNER_FACELET[i][(n + this.co[i]) % 3]] = CORNER_COLOR[this.cp[i]][n];
+      }
+    }
+    for (let i = 0; i < N_EDGES; i++) {
+      for (let n = 0; n < 2; n++) {
+        out[EDGE_FACELET[i][(n + this.eo[i]) % 2]] = EDGE_COLOR[this.ep[i]][n];
+      }
+    }
+    return out.join('');
+  }
+
+  /** The cube a facelet string names, or null when it names no reachable cube. */
+  static fromFacelets(s        )              {
+    if (typeof s !== 'string' || !/^[URFDLB]{54}$/.test(s)) return null;
+    for (let i = 0; i < N_FACES; i++) if (s[9 * i + 4] !== FACES[i]) return null;
+    const c = new Cube();
+    const seenC = new Set        ();
+    for (let i = 0; i < N_CORNERS; i++) {
+      let ori = 0;
+      while (ori < 3 && s[CORNER_FACELET[i][ori]] !== 'U' && s[CORNER_FACELET[i][ori]] !== 'D') ori++;
+      if (ori === 3) return null;
+      const col1 = s[CORNER_FACELET[i][(ori + 1) % 3]];
+      const col2 = s[CORNER_FACELET[i][(ori + 2) % 3]];
+      const j = CORNER_COLOR.findIndex(
+        (cc) => cc[0] === s[CORNER_FACELET[i][ori]] && cc[1] === col1 && cc[2] === col2,
+      );
+      if (j < 0 || seenC.has(j)) return null;
+      seenC.add(j);
+      c.cp[i] = j;
+      c.co[i] = ori;
+    }
+    const seenE = new Set        ();
+    for (let i = 0; i < N_EDGES; i++) {
+      const a = s[EDGE_FACELET[i][0]];
+      const b = s[EDGE_FACELET[i][1]];
+      let j = EDGE_COLOR.findIndex((ec) => ec[0] === a && ec[1] === b);
+      let o = 0;
+      if (j < 0) {
+        j = EDGE_COLOR.findIndex((ec) => ec[0] === b && ec[1] === a);
+        o = 1;
+      }
+      if (j < 0 || seenE.has(j)) return null;
+      seenE.add(j);
+      c.ep[i] = j;
+      c.eo[i] = o;
+    }
+    if (c.toFacelets() !== s) return null;
+    return c;
+  }
+
+  /** The inverse cube: applying it after this cube (or before it) solves. */
+  inverse()       {
+    const inv = new Cube();
+    for (let i = 0; i < N_CORNERS; i++) {
+      inv.cp[this.cp[i]] = i;
+      inv.co[this.cp[i]] = (3 - this.co[i]) % 3;
+    }
+    for (let i = 0; i < N_EDGES; i++) {
+      inv.ep[this.ep[i]] = i;
+      inv.eo[this.ep[i]] = this.eo[i];
+    }
+    return inv;
+  }
+}
+
+/** The name of move number m: U, U2, U', R, ... */
+const moveName = (m        )         =>
+  FACES[(m / POWERS_PER_FACE) | 0] + ['', '2', "'"][m % POWERS_PER_FACE];
+
+/** The inverse of one move: quarter turns swap direction, half turns stay. */
+const invertMove = (m        )         => {
+  const face = (m / POWERS_PER_FACE) | 0;
+  const power = m % POWERS_PER_FACE;
+  return face * POWERS_PER_FACE + (power === 0 ? 2 : power === 2 ? 0 : 1);
+};
+
+/** A move list undone: reversed, each move inverted. */
+const invertMoves = (moves                   )           => {
+  const out = new Array        (moves.length);
+  for (let i = 0; i < moves.length; i++) out[moves.length - 1 - i] = invertMove(moves[i]);
+  return out;
+};
+
+/** A move string (moves separated by white space) as move numbers, or null on a bad token. */
+function parseMoves(text        )                  {
+  const out           = [];
+  for (const tok of text.split(/\s+/)) {
+    if (tok === '') continue;
+    const m = /^([URFDLB])([2']?)$/.exec(tok);
+    if (m === null) return null;
+    out.push(FACES.indexOf(m[1]) * POWERS_PER_FACE + (m[2] === '' ? 0 : m[2] === '2' ? 1 : 2));
+  }
+  return out;
+}
+
+// ---- coords.ts (entry solver, types stripped) ----
+// Kociemba coordinates for the two-phase solver: each coordinate is one number that
+// names a slice of the cube's state, so a move table can map it through a turn.
+//
+// Convention (chosen here, self-consistent throughout): a coordinate that tracks a
+// subset of cubies is index = combination * factorial(k) + permutation, where the
+// combination part is the combinadic of the subset's positions (scanning positions
+// from 0 upward) and the permutation part is the Lehmer code of their order. The
+// only coordinate that needs a fixed value on the phase-2 subgroup is FRtoBR: on
+// the subgroup the four slice edges sit at positions 8..11, whose combinadic is
+// SLICE_COMBINATION_G1, so a phase-2 FRtoBR coordinate is SLICE_COMBINATION_G1 * 24
+// plus the permutation of the slice edges.
+
+
+
+const N_TWIST = 2187;
+const N_FLIP = 2048;
+const N_FRTOBR = 11880;
+const N_SLICE = 495;
+const N_SLICE_PERM = 24;
+const N_URFTODLF = 20160;
+const N_URTODF = 20160;
+const N_URTOUL = 1320;
+const N_UBTODF = 1320;
+/** The combinadic of the slice-edge positions 8, 9, 10, 11 (the phase-2 subgroup). */
+const SLICE_COMBINATION_G1 = 494;
+/** The FRtoBR coordinate of the solved cube (slice edges in place, in order). */
+const FRTOBR_SOLVED = SLICE_COMBINATION_G1 * N_SLICE_PERM;
+
+/** Small binomial coefficient, exact for the sizes used here. */
+function binom(n        , k        )         {
+  if (n < k || k < 0) return 0;
+  return BINOM[n][k];
+}
+
+/** Pascal's triangle up to n = 12, so coordinate reads never divide. */
+const BINOM                                 = (() => {
+  const rows             = [];
+  for (let n = 0; n <= 12; n++) {
+    const row = new Array        (7).fill(0);
+    row[0] = 1;
+    for (let k = 1; k <= 6; k++) row[k] = n < k ? 0 : (rows[n - 1]?.[k - 1] ?? 0) + (rows[n - 1]?.[k] ?? 0);
+    rows.push(row);
+  }
+  return rows;
+})();
+
+function factorial(n        )         {
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+/** The combinadic index of ascending positions p[0] < ... < p[k-1]. */
+function combinationIndex(positions                   )         {
+  let index = 0;
+  for (let i = 0; i < positions.length; i++) index += binom(positions[i], i + 1);
+  return index;
+}
+
+/** The ascending positions behind a combinadic index (k of them, below n). */
+function combinationPositions(index        , k        , n        )           {
+  const positions = new Array        (k);
+  let rest = index;
+  let top = n - 1;
+  for (let i = k; i >= 1; i--) {
+    let p = top;
+    while (binom(p, i) > rest) p--;
+    positions[i - 1] = p;
+    rest -= binom(p, i);
+    top = p - 1;
+  }
+  return positions;
+}
+
+/** The Lehmer-code index of an ordering, relative to `labels` sorted ascending. */
+function permutationIndex(order                   , labels                   )         {
+  const remaining = labels.slice();
+  let index = 0;
+  for (let i = 0; i < order.length; i++) {
+    const rank = remaining.indexOf(order[i]);
+    index = index * (order.length - i) + rank;
+    remaining.splice(rank, 1);
+  }
+  return index;
+}
+
+/** The ordering behind a Lehmer-code index, drawn from the labels sorted ascending. */
+function permutationFromIndex(index        , labels                   )           {
+  const remaining = labels.slice();
+  const order = new Array        (labels.length);
+  let rest = index;
+  for (let i = labels.length; i >= 1; i--) {
+    const f = factorial(i - 1);
+    const rank = (rest / f) | 0;
+    rest %= f;
+    order[labels.length - i] = remaining.splice(rank, 1)[0];
+  }
+  return order;
+}
+
+/** Places the tracked cubies of a subset at `positions` in `order`, the rest in place. */
+function placeSubset(
+  perm          ,
+  tracked                   ,
+  positions                   ,
+  order                   ,
+)       {
+  for (let i = 0; i < tracked.length; i++) perm[positions[i]] = order[i];
+  let next = 0;
+  for (let i = 0; i < perm.length; i++) {
+    if (perm[i] !== -1) continue;
+    while (tracked.includes(next)) next++;
+    perm[i] = next;
+    next++;
+  }
+}
+
+/** Reads the positions and order of a tracked subset out of a permutation array. */
+function readSubset(
+  perm                   ,
+  tracked                   ,
+  isTracked            ,
+)                                           {
+  const positions           = [];
+  const order           = [];
+  for (let i = 0; i < perm.length; i++) {
+    if (isTracked[perm[i]] === 1) {
+      positions.push(i);
+      order.push(perm[i]);
+    }
+  }
+  return { positions, order };
+}
+
+/** One subset coordinate: how to read it from a cube and how to build a cube with it. */
+                                   
+                                     
+               
+                                                
+                             
+                                                           
+                   
+                          
+                                       
+                                                                         
+                                               
+                                                                                        
+                                                   
+ 
+
+function subsetCoordinate(
+  tracked                   ,
+  corners         ,
+  slots        ,
+)                   {
+  const k = tracked.length;
+  const size = binom(slots, k) * factorial(k);
+  const isTracked = new Uint8Array(slots);
+  for (const t of tracked) isTracked[t] = 1;
+  // Scratch space reused by read: single-threaded, never re-entered.
+  const scratchOrder = new Array        (k);
+  const scratchRemaining = new Array        (k);
+  const read = (perm                   )         => {
+    let combination = 0;
+    let found = 0;
+    for (let i = 0; i < perm.length; i++) {
+      if (isTracked[perm[i]] === 1) {
+        combination += binom(i, found + 1);
+        scratchOrder[found++] = perm[i];
+      }
+    }
+    for (let i = 0; i < found; i++) scratchRemaining[i] = tracked[i];
+    let permutation = 0;
+    for (let i = 0; i < found; i++) {
+      let rank = 0;
+      while (scratchRemaining[rank] !== scratchOrder[i]) rank++;
+      permutation = permutation * (found - i) + rank;
+      for (let j = rank; j < found - i - 1; j++) scratchRemaining[j] = scratchRemaining[j + 1];
+    }
+    return combination * factorial(found) + permutation;
+  };
+  const write = (perm          , index        )       => {
+    for (let i = 0; i < perm.length; i++) perm[i] = -1;
+    const combination = (index / factorial(k)) | 0;
+    const order = permutationFromIndex(index % factorial(k), tracked);
+    placeSubset(perm, tracked, combinationPositions(combination, k, slots), order);
+  };
+  return {
+    size,
+    tracked,
+    corners,
+    get(cube      )         {
+      return read(corners ? cube.cp : cube.ep);
+    },
+    set(cube      , index        )       {
+      write(corners ? cube.cp : cube.ep, index);
+      return cube;
+    },
+    getFromPerm(perm                   )         {
+      return read(perm);
+    },
+    setIntoPerm(perm          , index        )       {
+      write(perm, index);
+    },
+  };
+}
+
+/** Corner twist: the first seven corner orientations as a base-3 number. */
+const twistCoordinate = {
+  size: N_TWIST,
+  get(cube      )         {
+    return twistFromArray(cube.co);
+  },
+  set(cube      , twist        )       {
+    twistIntoArray(cube.co, twist);
+    return cube;
+  },
+  getFromArray: twistFromArray,
+  setIntoArray: twistIntoArray,
+};
+
+function twistFromArray(co                   )         {
+  let v = 0;
+  for (let i = 0; i <= 6; i++) v = 3 * v + co[i];
+  return v;
+}
+
+function twistIntoArray(co          , twist        )       {
+  let parity = 0;
+  for (let i = 6; i >= 0; i--) {
+    const ori = twist % 3;
+    twist = (twist / 3) | 0;
+    co[i] = ori;
+    parity += ori;
+  }
+  co[7] = (3 - (parity % 3)) % 3;
+}
+
+/** Edge flip: the first eleven edge orientations as a base-2 number. */
+const flipCoordinate = {
+  size: N_FLIP,
+  get(cube      )         {
+    return flipFromArray(cube.eo);
+  },
+  set(cube      , flip        )       {
+    flipIntoArray(cube.eo, flip);
+    return cube;
+  },
+  getFromArray: flipFromArray,
+  setIntoArray: flipIntoArray,
+};
+
+function flipFromArray(eo                   )         {
+  let v = 0;
+  for (let i = 0; i <= 10; i++) v = 2 * v + eo[i];
+  return v;
+}
+
+function flipIntoArray(eo          , flip        )       {
+  let parity = 0;
+  for (let i = 10; i >= 0; i--) {
+    const ori = flip % 2;
+    flip = (flip / 2) | 0;
+    eo[i] = ori;
+    parity += ori;
+  }
+  eo[11] = (2 - (parity % 2)) % 2;
+}
+
+/** The four UD-slice edges (FR, FL, BL, BR) over the twelve edge slots. */
+const frToBrCoordinate                   = subsetCoordinate(
+  [8, 9, 10, 11],
+  false,
+  N_EDGES,
+);
+/** The six URF..DLF corners over the eight corner slots. */
+const urfToDlfCoordinate                   = subsetCoordinate(
+  [0, 1, 2, 3, 4, 5],
+  true,
+  N_CORNERS,
+);
+/** The six UR..DF edges over the twelve edge slots (phase-2 only: 20160 values). */
+const urToDfCoordinate                   = subsetCoordinate(
+  [0, 1, 2, 3, 4, 5],
+  false,
+  N_EDGES,
+);
+/** The three UR, UF, UL edges over the twelve edge slots. */
+const urToUlCoordinate                   = subsetCoordinate([0, 1, 2], false, N_EDGES);
+/** The three UB, DR, DF edges over the twelve edge slots. */
+const ubToDfCoordinate                   = subsetCoordinate([3, 4, 5], false, N_EDGES);
+
+/** The parity of the corner permutation: 0 even, 1 odd. */
+function cornerParity(cube      )         {
+  let s = 0;
+  for (let i = 7; i >= 1; i--) {
+    for (let j = i - 1; j >= 0; j--) if (cube.cp[j] > cube.cp[i]) s++;
+  }
+  return s % 2;
+}
+
+// ---- tables.ts (entry solver, types stripped) ----
+// The move and pruning tables of the two-phase solver, all built at startup from
+// the coordinates (nothing is shipped): move tables map a coordinate through each
+// of the 18 moves, pruning tables give a lower bound on the moves still needed,
+// and the merge table joins the two half-edge coordinates into the phase-2 one.
+//
+// Phase-2 moves are U, U2, U', R2, F2, D, D2, D', L2, B2: the subgroup
+// <U, D, R2, F2, L2, B2> that phase 1 aims for and phase 2 stays inside.
+
+
+
+                                                    
+
+const N_PARITY = 2;
+/**
+ * The merge table's range: on the phase-2 subgroup the three tracked edges sit on
+ * the eight non-slice slots, whose combinadic tops out at 55, so each half
+ * coordinate runs 0..55 * 6 + 5 = 0..335.
+ */
+const N_MERGE_RANGE = 336;
+/** Phase-2 moves: U, U2, U', R2, F2, D, D2, D', L2, B2. */
+const MOVES_PHASE2                    = [0, 1, 2, 4, 7, 9, 10, 11, 13, 16];
+/** True for the ten phase-2 moves, false for the other eight. */
+const IS_PHASE2_MOVE = new Uint8Array(N_MOVES);
+for (const m of MOVES_PHASE2) IS_PHASE2_MOVE[m] = 1;
+
+/**
+ * A quarter turn is an odd permutation of the corners (a 4-cycle) and a half turn
+ * is even, so the corner parity flips on powers 0 and 2 and stays on power 1.
+ */
+const PARITY_MOVE                                 = [
+  [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1],
+  [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+];
+
+                         
+                        
+                       
+                         
+                           
+                         
+                         
+                         
+                    
+                              
+                             
+                                       
+                                     
+ 
+
+/** A move table for one subset coordinate: entry [value * 18 + move] is the value after it. */
+function buildSubsetMoveTable(coord                  , moves                   )             {
+  const table = new Int32Array(coord.size * N_MOVES).fill(-1);
+  const slots = coord.corners ? N_CORNERS : N_EDGES;
+  const base = new Array        (slots);
+  let cur = new Array        (slots);
+  let nxt = new Array        (slots);
+  for (let i = 0; i < coord.size; i++) {
+    coord.setIntoPerm(base, i);
+    for (const m of moves) {
+      const face = BASIC_TURNS[(m / POWERS_PER_FACE) | 0];
+      const turns = (m % POWERS_PER_FACE) + 1;
+      const src = coord.corners ? face.cp : face.ep;
+      for (let p = 0; p < slots; p++) cur[p] = base[p];
+      for (let k = 0; k < turns; k++) {
+        for (let to = 0; to < slots; to++) nxt[to] = cur[src[to]];
+        const tmp = cur;
+        cur = nxt;
+        nxt = tmp;
+      }
+      table[i * N_MOVES + m] = coord.getFromPerm(cur);
+    }
+  }
+  return table;
+}
+
+/** A move table for one orientation coordinate, built the same way on raw arrays. */
+function buildOrientationMoveTable(
+  coord   
+                 
+                                                 
+                                                     
+   ,
+  corners         ,
+  modulus        ,
+)             {
+  const table = new Int32Array(coord.size * N_MOVES);
+  const slots = corners ? N_CORNERS : N_EDGES;
+  const base = new Array        (slots);
+  let cur = new Array        (slots);
+  let nxt = new Array        (slots);
+  for (let i = 0; i < coord.size; i++) {
+    coord.setIntoArray(base, i);
+    for (let face = 0; face < N_FACES; face++) {
+      const turn = BASIC_TURNS[face];
+      const src = corners ? turn.cp : turn.ep;
+      const delta = corners ? turn.co : turn.eo;
+      for (let p = 0; p < slots; p++) cur[p] = base[p];
+      for (let power = 0; power < POWERS_PER_FACE; power++) {
+        for (let to = 0; to < slots; to++) nxt[to] = (cur[src[to]] + delta[to]) % modulus;
+        const tmp = cur;
+        cur = nxt;
+        nxt = tmp;
+        table[i * N_MOVES + face * POWERS_PER_FACE + power] = coord.getFromArray(cur);
+      }
+    }
+  }
+  return table;
+}
+
+/**
+ * A breadth-first pruning table over (coordinate, slice): entry [coordinate * 495
+ * + slice] is the fewest moves to the solved state. The state is split once per
+ * state, not once per move, and the slice's own move table is precomputed.
+ *
+ * The BFS starts at the solved state, whose slice combination is
+ * SLICE_COMBINATION_G1 (the slice edges sit at positions 8..11), not 0.
+ */
+function buildSlicePruningTable(
+  coordSize        ,
+  coordMove            ,
+  sliceMove            ,
+)             {
+  const size = coordSize * N_SLICE;
+  const table = new Uint8Array(size).fill(255);
+  const queue = new Int32Array(size);
+  table[SLICE_COMBINATION_G1] = 0;
+  queue[0] = SLICE_COMBINATION_G1;
+  let head = 0;
+  let tail = 1;
+  while (head < tail) {
+    const state = queue[head++];
+    const depth = table[state] + 1;
+    const slice = state % N_SLICE;
+    const coord = (state / N_SLICE) | 0;
+    const sliceBase = slice * N_MOVES;
+    const coordBase = coord * N_MOVES;
+    for (let m = 0; m < N_MOVES; m++) {
+      const after = coordMove[coordBase + m] * N_SLICE + sliceMove[sliceBase + m];
+      if (table[after] === 255) {
+        table[after] = depth;
+        queue[tail++] = after;
+      }
+    }
+  }
+  return table;
+}
+
+/**
+ * A breadth-first pruning table over (coordinate, slice permutation, parity) for
+ * phase 2: entry [(coordinate * 24 + slice) * 2 + parity] is the fewest phase-2
+ * moves to the solved state.
+ */
+function buildPhase2PruningTable(
+  coordSize        ,
+  coordMove            ,
+  slice24Move            ,
+)             {
+  const size = N_SLICE_PERM * coordSize * N_PARITY;
+  const table = new Uint8Array(size).fill(255);
+  const queue = new Int32Array(size);
+  table[0] = 0;
+  queue[0] = 0;
+  let head = 0;
+  let tail = 1;
+  while (head < tail) {
+    const state = queue[head++];
+    const depth = table[state] + 1;
+    const parity = state % N_PARITY;
+    const slice = ((state / N_PARITY) | 0) % N_SLICE_PERM;
+    const coord = (state / N_PARITY / N_SLICE_PERM) | 0;
+    const sliceBase = slice * N_MOVES;
+    const coordBase = coord * N_MOVES;
+    for (let k = 0; k < MOVES_PHASE2.length; k++) {
+      const m = MOVES_PHASE2[k];
+      const after =
+        (coordMove[coordBase + m] * N_SLICE_PERM + slice24Move[sliceBase + m]) * N_PARITY +
+        PARITY_MOVE[parity][m];
+      if (table[after] === 255) {
+        table[after] = depth;
+        queue[tail++] = after;
+      }
+    }
+  }
+  return table;
+}
+
+const ALL_MOVES                    = Array.from({ length: N_MOVES }, (_, m) => m);
+
+/** Builds every table once. The merge table joins the UR-UL and UB-DF halves. */
+function initTables()         {
+  const twistMove = buildOrientationMoveTable(twistCoordinate, true, 3);
+  const flipMove = buildOrientationMoveTable(flipCoordinate, false, 2);
+  const frToBrMove = buildSubsetMoveTable(frToBrCoordinate, ALL_MOVES);
+  const urfToDlfMove = buildSubsetMoveTable(urfToDlfCoordinate, ALL_MOVES);
+  const urToUlMove = buildSubsetMoveTable(urToUlCoordinate, ALL_MOVES);
+  const ubToDfMove = buildSubsetMoveTable(ubToDfCoordinate, ALL_MOVES);
+  // URtoDF only ever moves inside phase 2, and only phase-2 moves keep its
+  // 20160-value range (the six tracked edges stay on the eight non-slice slots),
+  // so only those entries are built; the rest stay -1 and are never read.
+  const urToDfMove = buildSubsetMoveTable(urToDfCoordinate, MOVES_PHASE2);
+
+  const merge = new Int32Array(N_MERGE_RANGE * N_MERGE_RANGE);
+  const a = new Cube();
+  const b = new Cube();
+  const merged = new Array        (N_EDGES);
+  for (let x = 0; x < N_MERGE_RANGE; x++) {
+    for (let y = 0; y < N_MERGE_RANGE; y++) {
+      urToUlCoordinate.set(a, x);
+      ubToDfCoordinate.set(b, y);
+      // The two halves place different edges; they only combine when no slot is
+      // claimed by both. Build the joined permutation from scratch so no filler
+      // edge can duplicate one the other half placed.
+      let conflict = false;
+      for (let i = 0; i < N_EDGES; i++) merged[i] = -1;
+      for (let i = 0; i < 8; i++) {
+        if (a.ep[i] <= 2) {
+          if (b.ep[i] >= 3 && b.ep[i] <= 5) conflict = true;
+          merged[i] = a.ep[i];
+        } else if (b.ep[i] >= 3 && b.ep[i] <= 5) {
+          merged[i] = b.ep[i];
+        }
+      }
+      if (conflict) {
+        merge[x * N_MERGE_RANGE + y] = -1;
+        continue;
+      }
+      let next = 6;
+      for (let i = 0; i < N_EDGES; i++) if (merged[i] === -1) merged[i] = next++;
+      b.ep = merged.slice();
+      merge[x * N_MERGE_RANGE + y] = urToDfCoordinate.get(b);
+    }
+  }
+
+  // The slice after a move depends only on the slice before it, never on the
+  // order of the slice edges, so the representative with permutation 0 stands in.
+  // Both slice move tables are precomputed once so the BFS below never divides.
+  const sliceMove = new Int32Array(N_SLICE * N_MOVES);
+  for (let slice = 0; slice < N_SLICE; slice++) {
+    for (let m = 0; m < N_MOVES; m++) {
+      sliceMove[slice * N_MOVES + m] =
+        (frToBrMove[slice * N_SLICE_PERM * N_MOVES + m] / N_SLICE_PERM) | 0;
+    }
+  }
+  const slice24Move = new Int32Array(N_SLICE_PERM * N_MOVES);
+  for (let slice = 0; slice < N_SLICE_PERM; slice++) {
+    for (let m = 0; m < N_MOVES; m++) {
+      slice24Move[slice * N_MOVES + m] =
+        frToBrMove[(FRTOBR_SOLVED + slice) * N_MOVES + m] % N_SLICE_PERM;
+    }
+  }
+  const sliceTwistPrune = buildSlicePruningTable(N_TWIST, twistMove, sliceMove);
+  const sliceFlipPrune = buildSlicePruningTable(N_FLIP, flipMove, sliceMove);
+  const sliceUrfToDlfParityPrune = buildPhase2PruningTable(N_URFTODLF, urfToDlfMove, slice24Move);
+  const sliceUrToDfParityPrune = buildPhase2PruningTable(N_URTODF, urToDfMove, slice24Move);
+
+  return {
+    twistMove,
+    flipMove,
+    frToBrMove,
+    urfToDlfMove,
+    urToDfMove,
+    urToUlMove,
+    ubToDfMove,
+    merge,
+    sliceTwistPrune,
+    sliceFlipPrune,
+    sliceUrfToDlfParityPrune,
+    sliceUrToDfParityPrune,
+  };
+}
+
+// ---- search.ts (entry solver, types stripped) ----
+// Kociemba's two-phase search: phase 1 drives the cube into the subgroup
+// <U, D, R2, F2, L2, B2> (edges oriented, corners twisted, slice edges home),
+// phase 2 finishes inside that subgroup. Both phases are iterative-deepening
+// A* over the coordinates, pruned by the tables, and the whole search is
+// deterministic: it counts nodes, never the clock.
+
+
+
+
+                                          
+
+/** No previous face: every face may open. */
+const NO_LAST_FACE = 6;
+/** The longest solution this solver is asked to look for. */
+const MAX_PATH = 32;
+
+                               
+                                                    
+                    
+                                                               
+                
+                                                                         
+                 
+ 
+
+                              
+                                                                                 
+                         
+                            
+                
+ 
+
+/**
+ * The moves allowed after a move of face `last`: never the same face twice, and
+ * opposite faces only in the order U D, R L, F B, so each sequence is tried once.
+ */
+function allowedNext(moves                   )                                 {
+  const out                        = [];
+  for (let last = 0; last <= N_MOVES / POWERS_PER_FACE; last++) {
+    out.push(
+      moves.filter(
+        (m) => last === NO_LAST_FACE || ((m / POWERS_PER_FACE) | 0) !== last && ((m / POWERS_PER_FACE) | 0) !== last - 3,
+      ),
+    );
+  }
+  return out;
+}
+
+const SEARCH_ALL_MOVES                    = Array.from({ length: N_MOVES }, (_, m) => m);
+const NEXT_PHASE1 = allowedNext(SEARCH_ALL_MOVES);
+const NEXT_PHASE2 = allowedNext(MOVES_PHASE2);
+
+/**
+ * The shortest solution of `cube` the search finds within maxLength moves and
+ * `nodes` search nodes: phase 1 by iterative deepening into the subgroup, then
+ * for each phase-1 solution phase 2 inside the moves left. With `first` it stops
+ * at its first solution; otherwise it goes on for shorter ones until the budget
+ * is spent.
+ */
+function solveCube(tables        , cube      , options              )              {
+  const { maxLength, nodes, first } = options;
+  const flip0 = flipCoordinate.get(cube);
+  const twist0 = twistCoordinate.get(cube);
+  const frToBr0 = frToBrCoordinate.get(cube);
+  const slice0 = (frToBr0 / N_SLICE_PERM) | 0;
+  const parity0 = cornerParity(cube);
+  const urfToDlf0 = urfToDlfCoordinate.get(cube);
+  const urToUl0 = urToUlCoordinate.get(cube);
+  const ubToDf0 = ubToDfCoordinate.get(cube);
+
+  const path = new Int8Array(MAX_PATH);
+  let best                  = null;
+  let bestLen = maxLength + 1;
+  let spent = 0;
+  let stop = false;
+
+  const distPhase1 = (flip        , twist        , slice        )         =>
+    Math.max(
+      tables.sliceFlipPrune[flip * N_SLICE + slice],
+      tables.sliceTwistPrune[twist * N_SLICE + slice],
+    );
+  const distPhase2 = (urToDf        , urfToDlf        , frToBr        , parity        )         =>
+    Math.max(
+      tables.sliceUrToDfParityPrune[(urToDf * N_SLICE_PERM + (frToBr % N_SLICE_PERM)) * N_PARITY + parity],
+      tables.sliceUrfToDlfParityPrune[(urfToDlf * N_SLICE_PERM + (frToBr % N_SLICE_PERM)) * N_PARITY + parity],
+    );
+
+  function phase2(
+    depth        ,
+    togo        ,
+    urToDf        ,
+    urfToDlf        ,
+    frToBr        ,
+    parity        ,
+    last        ,
+  )          {
+    if (++spent > nodes) {
+      stop = true;
+      return false;
+    }
+    if (togo === 0) return distPhase2(urToDf, urfToDlf, frToBr, parity) === 0;
+    if (distPhase2(urToDf, urfToDlf, frToBr, parity) > togo) return false;
+    const next = NEXT_PHASE2[last];
+    for (let k = 0; k < next.length; k++) {
+      const m = next[k];
+      path[depth] = m;
+      if (
+        phase2(
+          depth + 1,
+          togo - 1,
+          tables.urToDfMove[urToDf * N_MOVES + m],
+          tables.urfToDlfMove[urfToDlf * N_MOVES + m],
+          tables.frToBrMove[frToBr * N_MOVES + m],
+          PARITY_MOVE[parity][m],
+          (m / POWERS_PER_FACE) | 0,
+        )
+      ) {
+        return true;
+      }
+      if (stop) return false;
+    }
+    return false;
+  }
+
+  function startPhase2(d1        )       {
+    let urfToDlf = urfToDlf0;
+    let frToBr = frToBr0;
+    let parity = parity0;
+    let urToUl = urToUl0;
+    let ubToDf = ubToDf0;
+    for (let i = 0; i < d1; i++) {
+      const m = path[i];
+      urfToDlf = tables.urfToDlfMove[urfToDlf * N_MOVES + m];
+      frToBr = tables.frToBrMove[frToBr * N_MOVES + m];
+      parity = PARITY_MOVE[parity][m];
+      urToUl = tables.urToUlMove[urToUl * N_MOVES + m];
+      ubToDf = tables.ubToDfMove[ubToDf * N_MOVES + m];
+    }
+    const urToDf = tables.merge[urToUl * N_MERGE_RANGE + ubToDf];
+    if (urToDf < 0) return;
+    const last = d1 === 0 ? NO_LAST_FACE : (path[d1 - 1] / POWERS_PER_FACE) | 0;
+    const d2min = distPhase2(urToDf, urfToDlf, frToBr, parity);
+    for (let d2 = d2min; d1 + d2 < bestLen; d2++) {
+      if (phase2(d1, d2, urToDf, urfToDlf, frToBr, parity, last)) {
+        best = Array.from(path.subarray(0, d1 + d2));
+        bestLen = d1 + d2;
+        if (first) stop = true;
+        return;
+      }
+      if (stop) return;
+    }
+  }
+
+  function phase1(
+    depth        ,
+    togo        ,
+    flip        ,
+    twist        ,
+    slice        ,
+    last        ,
+  )       {
+    if (++spent > nodes) {
+      stop = true;
+      return;
+    }
+    if (togo === 0) {
+      // A phase-1 solution that ends in a phase-2 move is the same solution with
+      // that move counted in phase 2, so it is skipped here to avoid repeats.
+      if (distPhase1(flip, twist, slice) === 0 && (depth === 0 || !IS_PHASE2_MOVE[path[depth - 1]])) {
+        startPhase2(depth);
+      }
+      return;
+    }
+    if (distPhase1(flip, twist, slice) > togo) return;
+    const next = NEXT_PHASE1[last];
+    for (let k = 0; k < next.length; k++) {
+      const m = next[k];
+      path[depth] = m;
+      phase1(
+        depth + 1,
+        togo - 1,
+        tables.flipMove[flip * N_MOVES + m],
+        tables.twistMove[twist * N_MOVES + m],
+        (tables.frToBrMove[slice * N_SLICE_PERM * N_MOVES + m] / N_SLICE_PERM) | 0,
+        (m / POWERS_PER_FACE) | 0,
+      );
+      if (stop) return;
+    }
+  }
+
+  for (let d1 = 0; d1 < bestLen && !stop; d1++) {
+    phase1(0, d1, flip0, twist0, slice0, NO_LAST_FACE);
+  }
+  return { moves: best, nodes: Math.min(spent, nodes) };
+}
+
+// The entry's solveOne, with the browser budget: 2,000,000 nodes per side
+// (the entry used 14,000,000), maxLength 22, forward + inverse, and a
+// first-solution fallback so a hard cube still gets an answer.
+function solveBest(tables, cube, nodes) {
+  const forward = solveCube(tables, cube, { maxLength: 22, nodes, first: false });
+  let best = forward.moves;
+  let spent = forward.nodes;
+  const inverse = solveCube(tables, cube.inverse(), { maxLength: 22, nodes, first: false });
+  spent += inverse.nodes;
+  if (inverse.moves !== null) {
+    const moves = invertMoves(inverse.moves);
+    if (best === null || moves.length < best.length) best = moves;
+  }
+  if (best === null) {
+    const fallback = solveCube(tables, cube, { maxLength: 22, nodes: nodes * 5, first: true });
+    spent += fallback.nodes;
+    best = fallback.moves;
+  }
+  return { moves: best, nodes: spent };
+}
+window.RubiksSolver = { Cube, parseMoves, moveName, invertMove, invertMoves, initTables, solveCube, solveBest, FACES };
+})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const PRACTICE = [{"id":"i001","par":14,"facelets":"LDDUULLLRUFFRRDBBDBDBUFFDFDFDLBDRFUBURULLBRLRLRFBBURFU","solution":"B2 U B2 L D L2 U2 B L2 B2 D2 F2 B2 D' F2 D2"},{"id":"i002","par":15,"facelets":"RULUUBBRURDFLRFFRRUBFFFUFFLRRDDDDBLDUBLLLUDFDURBLBDBBL","solution":"L2 B2 U B2 D2 U' B R U' B U' B' R U' F2 R' D2 F2"},{"id":"i003","par":14,"facelets":"BLDFUFBUDLRBLRBFDRUBFUFUURRFBULDFBDFLULLLRUDLRBDDBFDRR","solution":"U2 B2 F2 D' R2 U B2 R D' L R2 B' L B2 D2 L' R' U2"},{"id":"i004","par":14,"facelets":"BDBLUDLUFLBUBRBFULFRURFRRLRDBUDDFBRUDUDFLFDLFRFRUBLBDL","solution":"R2 U L U2 B' U' D' B2 R L' B L2 U R2 U' D2 B2 D' F2 B2 U'"},{"id":"i005","par":16,"facelets":"UBUDUBRDFUULLRLRRLBFRLFDRFFURDUDUDDDLRDULBLFBFRBFBLFBB","solution":"F' U F B2 L2 D' B2 D' B' D' R' F2 U D L2 F2 U2 B2 D'"},{"id":"i006","par":14,"facelets":"BFDBURUUBLDBBRURFFLLDFFDDBFLRDBDDUUURLBLLLFUFRRUFBDLRR","solution":"L2 D B2 L2 D2 F2 D F D F D B2 R U2 L D' L B' D'"},{"id":"i007","par":14,"facelets":"FRBRUBDDUBURFRDULRLBRFFLFDBLLLFDUBLFUDFRLRDUUDBRFBUDBL","solution":"R F L' U' R F' R' B U F2 U2 F' U' F2 U R2 F2 L2 U2 D'"},{"id":"i008","par":15,"facelets":"UUUFUFFLDFRRLRDUULLFRDFULBFDLRBDRRRDLDUULRDDBBBBLBFFBB","solution":"F2 U R' U L' U2 L F2 B L' F D' F2 D R2 U' B2 R2 U2"},{"id":"i009","par":16,"facelets":"RRFLUBBLLFUUDRUUDRLFDRFBUBBBRLLDRBDFFUDLLFRBRLUUFBDDFD","solution":"D B L' F2 B R F U R D B R U L2 U R2 F2 D L2 U'"},{"id":"i010","par":15,"facelets":"URLDUFBBFRUDRRLRURLLDFFFUFDFDBLDBBRBRBDULLLULFBFDBRUDU","solution":"D' U' R2 U' R2 B2 D U2 L' U2 L' U2 F R F' D B' D' L U2"}];
+
+const S = window.RubiksSolver;
+const FACE_COLORS = { U: 0xf2f2f2, R: 0xc8102e, F: 0x009444, D: 0xffd500, L: 0xff6b1a, B: 0x0057b8 };
+const MOVE_DURATION_MS = 420;
+const BROWSER_NODE_BUDGET = 2000000;
+
+// ---------- 3D scene ----------
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0e12);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+camera.position.set(5.6, 4.2, 7.0);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 5;
+controls.maxDistance = 14;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x222226, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(5, 8, 6);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xbfd0ff, 0.5);
+fill.position.set(-6, -2, -4);
+scene.add(fill);
+
+const cubeGroup = new THREE.Group();
+scene.add(cubeGroup);
+const boxGeometry = new RoundedBoxGeometry(0.95, 0.95, 0.95, 3, 0.07);
+const plastic = new THREE.MeshStandardMaterial({ color: 0x17171b, roughness: 0.4, metalness: 0.05 });
+const stickerGeometry = new THREE.PlaneGeometry(0.8, 0.8);
+const stickerMaterials = {};
+for (const [letter, hex] of Object.entries(FACE_COLORS)) {
+  stickerMaterials[letter] = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.05 });
+}
+
+// Facelet index for a cubie at (x, y, z) on each outward face, Kociemba order.
+function faceletIndex(x, y, z, face) {
+  if (face === 'U') return (z + 1) * 3 + (x + 1);
+  if (face === 'D') return 27 + (1 - z) * 3 + (x + 1);
+  if (face === 'R') return 9 + (1 - y) * 3 + (1 - z);
+  if (face === 'L') return 36 + (1 - y) * 3 + (z + 1);
+  if (face === 'F') return 18 + (1 - y) * 3 + (x + 1);
+  return 45 + (1 - y) * 3 + (1 - x); // B
+}
+const STICKER_FACES = [
+  { face: 'U', at: (x, y, z) => y === 1, pos: [0, 0.481, 0], rot: [-Math.PI / 2, 0, 0] },
+  { face: 'D', at: (x, y, z) => y === -1, pos: [0, -0.481, 0], rot: [Math.PI / 2, 0, 0] },
+  { face: 'R', at: (x, y, z) => x === 1, pos: [0.481, 0, 0], rot: [0, Math.PI / 2, 0] },
+  { face: 'L', at: (x, y, z) => x === -1, pos: [-0.481, 0, 0], rot: [0, -Math.PI / 2, 0] },
+  { face: 'F', at: (x, y, z) => z === 1, pos: [0, 0, 0.481], rot: [0, 0, 0] },
+  { face: 'B', at: (x, y, z) => z === -1, pos: [0, 0, -0.481], rot: [0, Math.PI, 0] },
+];
+
+let cubies = [];
+function buildCubeMesh(facelets) {
+  for (const c of cubies) cubeGroup.remove(c);
+  cubies = [];
+  for (let x = -1; x <= 1; x++) {
+    for (let y = -1; y <= 1; y++) {
+      for (let z = -1; z <= 1; z++) {
+        const cubie = new THREE.Group();
+        cubie.position.set(x, y, z);
+        cubie.add(new THREE.Mesh(boxGeometry, plastic));
+        for (const sf of STICKER_FACES) {
+          if (!sf.at(x, y, z)) continue;
+          const letter = facelets[faceletIndex(x, y, z, sf.face)];
+          const sticker = new THREE.Mesh(stickerGeometry, stickerMaterials[letter]);
+          sticker.position.set(...sf.pos);
+          sticker.rotation.set(...sf.rot);
+          cubie.add(sticker);
+        }
+        cubeGroup.add(cubie);
+        cubies.push(cubie);
+      }
+    }
+  }
+}
+
+function snapCubie(c) {
+  const q = Math.PI / 2;
+  c.position.set(Math.round(c.position.x), Math.round(c.position.y), Math.round(c.position.z));
+  const e = new THREE.Euler().setFromQuaternion(c.quaternion);
+  e.set(Math.round(e.x / q) * q, Math.round(e.y / q) * q, Math.round(e.z / q) * q);
+  c.quaternion.setFromEuler(e);
+}
+
+function sizeStage() {
+  const wrap = document.getElementById('stage-wrap');
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(sizeStage).observe(document.getElementById('stage-wrap'));
+sizeStage();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+// ---------- solver state ----------
+let current = null; // { id, facelets, par, solution, source }
+let cube = null; // solver Cube for the current facelets, at the current position
+let solutionMoves = []; // move numbers
+let position = 0; // moves applied
+let playing = false;
+let animating = false;
+let runId = 0;
+let tables = null;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $('status');
+const errorEl = $('cube-error');
+const counterEl = $('counter');
+const movesLineEl = $('moves-line');
+const solutionTextEl = $('solution-text');
+const playBtn = $('play-btn');
+
+function setStatus(text) { statusEl.textContent = text; }
+function setError(text) { errorEl.textContent = text; }
+
+function renderSolutionText() {
+  solutionTextEl.innerHTML = '';
+  solutionMoves.forEach((m, i) => {
+    const span = document.createElement('span');
+    span.className = 'mv ' + (i < position ? 'done' : i === position ? 'next' : 'todo');
+    span.textContent = S.moveName(m);
+    solutionTextEl.appendChild(span);
+    if (i < solutionMoves.length - 1) solutionTextEl.appendChild(document.createTextNode(' '));
+  });
+}
+
+function renderCounter() {
+  const n = solutionMoves.length;
+  counterEl.textContent = `Move ${position} of ${n}`;
+  if (n === 0) {
+    movesLineEl.textContent = 'Pick a cube, then press solve.';
+    return;
+  }
+  const diff = n - (current.par ?? n);
+  const vsPar = current.par == null ? '' : diff === 0 ? ' · at par' : diff > 0 ? ` · ${diff} over par` : ` · ${-diff} under par`;
+  const solved = position === n && cube.isSolved();
+  movesLineEl.innerHTML = `${n} moves${current.par != null ? ` · par ${current.par}` : ''}${vsPar}` +
+    (solved ? ' · <span class="solved">Solved</span>' : '');
+}
+
+function renderAll() {
+  renderSolutionText();
+  renderCounter();
+  playBtn.disabled = solutionMoves.length === 0;
+  $('fwd-btn').disabled = solutionMoves.length === 0;
+  $('back-btn').disabled = solutionMoves.length === 0;
+  $('reset-btn').disabled = solutionMoves.length === 0 && position === 0;
+}
+
+function loadCube(id, facelets, par, solution, source) {
+  playing = false;
+  runId++;
+  playBtn.textContent = 'Play';
+  current = { id, facelets, par, solution, source };
+  cube = S.Cube.fromFacelets(facelets);
+  solutionMoves = solution ? S.parseMoves(solution) : [];
+  position = 0;
+  buildCubeMesh(facelets);
+  setError('');
+  setStatus(source === 'entry' ? `Solution from the entry — ${solutionMoves.length} moves. Press play.` : '');
+  renderAll();
+}
+
+// ---------- move animation ----------
+const FACE_AXIS = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]]; // U R F D L B
+function animateMove(move, dir) {
+  return new Promise((resolve) => {
+    const face = (move / 3) | 0;
+    const power = move % 3;
+    const axis = new THREE.Vector3(...FACE_AXIS[face]);
+    let angle = power === 1 ? Math.PI : power === 0 ? -Math.PI / 2 : Math.PI / 2;
+    angle *= dir;
+    const pivot = new THREE.Group();
+    cubeGroup.add(pivot);
+    const layer = cubies.filter((c) => Math.round(c.position.dot(axis)) === 1);
+    for (const c of layer) pivot.attach(c);
+    const duration = MOVE_DURATION_MS / parseFloat($('speed').value);
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      pivot.rotation.set(axis.x * angle * e, axis.y * angle * e, axis.z * angle * e);
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        for (const c of layer) {
+          cubeGroup.attach(c);
+          snapCubie(c);
+        }
+        cubeGroup.remove(pivot);
+        resolve();
+      }
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function stepForward() {
+  if (animating || position >= solutionMoves.length) return;
+  animating = true;
+  const move = solutionMoves[position];
+  cube.turn(move);
+  await animateMove(move, 1);
+  position++;
+  animating = false;
+  renderAll();
+}
+
+async function stepBack() {
+  if (animating || position <= 0) return;
+  animating = true;
+  const move = solutionMoves[position - 1];
+  const inverse = S.invertMove(move);
+  cube.turn(inverse);
+  await animateMove(move, -1);
+  position--;
+  animating = false;
+  renderAll();
+}
+
+async function playLoop(myRun) {
+  while (playing && myRun === runId && position < solutionMoves.length) {
+    await stepForward();
+    if (animating) return; // stepForward bailed; loop ends with playing state kept
+  }
+  if (position >= solutionMoves.length) {
+    playing = false;
+    playBtn.textContent = 'Play';
+    renderAll();
+  }
+}
+
+playBtn.addEventListener('click', () => {
+  if (solutionMoves.length === 0) {
+    setStatus('Nothing to play yet — press solve first.');
+    return;
+  }
+  if (playing) {
+    playing = false;
+    runId++;
+    playBtn.textContent = 'Play';
+    return;
+  }
+  if (position >= solutionMoves.length) {
+    // replay from the start
+    loadCube(current.id, current.facelets, current.par, current.solution, current.source);
+  }
+  playing = true;
+  playBtn.textContent = 'Pause';
+  playLoop(runId);
+});
+$('fwd-btn').addEventListener('click', stepForward);
+$('back-btn').addEventListener('click', stepBack);
+$('reset-btn').addEventListener('click', () => {
+  if (current) loadCube(current.id, current.facelets, current.par, current.solution, current.source);
+});
+
+// ---------- picker, custom cubes, solving ----------
+const pickerEl = $('picker');
+for (const p of PRACTICE) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.innerHTML = `${p.id}<small>par ${p.par}</small>`;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#picker button').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadCube(p.id, p.facelets, p.par, p.solution, 'entry');
+  });
+  pickerEl.appendChild(btn);
+}
+
+$('load-btn').addEventListener('click', () => {
+  const text = $('facelets').value.trim().toUpperCase();
+  if (!/^[URFDLB]{54}$/.test(text)) {
+    setError('That is not a 54-letter cube — paste 54 letters using only U R F D L B.');
+    return;
+  }
+  if (text[4] !== 'U' || text[13] !== 'R' || text[22] !== 'F' || text[31] !== 'D' || text[40] !== 'L' || text[49] !== 'B') {
+    setError('The centre of each face is wrong — the 5th, 14th, 23rd, 32nd, 41st and 50th letters must be U R F D L B in order.');
+    return;
+  }
+  if (S.Cube.fromFacelets(text) === null) {
+    setError('Those facelets name no reachable cube — check the colours and paste again.');
+    return;
+  }
+  document.querySelectorAll('#picker button').forEach((b) => b.classList.remove('active'));
+  loadCube('custom', text, null, null, 'browser');
+  setStatus('Cube loaded — press solve to find a solution in your browser.');
+});
+
+$('scramble-btn').addEventListener('click', () => {
+  const c = new S.Cube();
+  let lastFace = -1;
+  for (let i = 0; i < 20; i++) {
+    let face;
+    do { face = (Math.random() * 6) | 0; } while (face === lastFace);
+    lastFace = face;
+    c.turn(face * 3 + ((Math.random() * 3) | 0));
+  }
+  document.querySelectorAll('#picker button').forEach((b) => b.classList.remove('active'));
+  loadCube('scrambled', c.toFacelets(), null, null, 'browser');
+  setStatus('Scrambled — press solve to find a solution in your browser.');
+});
+
+async function getTables() {
+  if (tables) return tables;
+  setStatus('Building the solver tables in your browser — this takes a few seconds, once per visit.');
+  await new Promise((r) => setTimeout(r, 50));
+  tables = S.initTables();
+  return tables;
+}
+
+$('solve-btn').addEventListener('click', async () => {
+  if (!current || !cube) {
+    setStatus('Pick a practice cube or load one first.');
+    return;
+  }
+  if (current.source === 'entry' && current.solution) {
+    setStatus(`Solution from the entry — ${solutionMoves.length} moves. Press play.`);
+    return;
+  }
+  const btn = $('solve-btn');
+  btn.disabled = true;
+  try {
+    const t = await getTables();
+    setStatus('Solving in your browser…');
+    await new Promise((r) => setTimeout(r, 30));
+    const t0 = performance.now();
+    const result = S.solveBest(t, S.Cube.fromFacelets(current.facelets), BROWSER_NODE_BUDGET);
+    const seconds = ((performance.now() - t0) / 1000).toFixed(1);
+    if (result.moves === null) {
+      setStatus('No solution found within the browser budget — try a shorter scramble.');
+      return;
+    }
+    current.solution = result.moves.map(S.moveName).join(' ');
+    solutionMoves = result.moves;
+    position = 0;
+    cube = S.Cube.fromFacelets(current.facelets);
+    buildCubeMesh(current.facelets);
+    setStatus(`Solved in ${result.moves.length} moves (${result.nodes.toLocaleString()} nodes, ${seconds}s in your browser). Press play.`);
+    renderAll();
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Default view: the first practice cube, solved state ready to play.
+document.querySelector('#picker button').classList.add('active');
+loadCube(PRACTICE[0].id, PRACTICE[0].facelets, PRACTICE[0].par, PRACTICE[0].solution, 'entry');
+</script>
+</body>
+</html>
