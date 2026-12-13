@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lanternfall Tactics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #241f33; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #f3ead8; }
+  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 7px 12px;
+    background: linear-gradient(180deg, #342c4e, #2a2342); border-bottom: 2px solid #c9a45c;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 20px; letter-spacing: 0.5px; color: #ffe9a8; white-space: nowrap; }
+  #mapline { font-size: 14px; color: #d9cdb2; }
+  #mapline b { color: #fff; }
+  .spacer { flex: 1; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+    border: 2px solid #c9a45c; border-radius: 10px; padding: 9px 16px;
+    background: #3d3460; color: #f3ead8; min-height: 44px;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #endturn { background: linear-gradient(180deg, #2e8f84, #1f6f66); border-color: #7fe8dc; font-size: 17px; }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; position: relative; min-width: 0; min-height: 0; }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #banner {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(28,22,44,0.88); border: 2px solid #c9a45c; border-radius: 12px;
+    padding: 8px 22px; font-size: 22px; font-weight: 800; color: #ffe9a8;
+    pointer-events: none; opacity: 0; transition: opacity 0.25s; white-space: nowrap; z-index: 5;
+  }
+  #panel {
+    width: 308px; flex: none; background: linear-gradient(180deg, #2e2749, #251f3d);
+    border-left: 2px solid #c9a45c; padding: 10px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(201,164,92,0.55); border-radius: 12px; padding: 10px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: #c9a45c; margin-bottom: 6px; }
+  #turnorder { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-size: 12.5px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+    border: 1.5px solid; white-space: nowrap;
+  }
+  .chip.p { border-color: #2ec4b6; color: #b8fff4; background: rgba(46,196,182,0.14); }
+  .chip.e { border-color: #ee5a3c; color: #ffd9cc; background: rgba(238,90,60,0.14); }
+  .chip.done { opacity: 0.38; text-decoration: line-through; }
+  .chip.dead { opacity: 0.25; text-decoration: line-through; }
+  #unitcard .uname { font-size: 19px; font-weight: 800; color: #fff; }
+  #unitcard .ustats { font-size: 14.5px; line-height: 1.45; color: #e6dcc4; }
+  #preview { display: none; border-color: #ff8a70; background: rgba(238,90,60,0.10); }
+  #preview .vs { font-size: 17px; font-weight: 800; color: #fff; }
+  #preview .nums { font-size: 16px; line-height: 1.5; margin: 4px 0; }
+  #preview .notes { font-size: 13.5px; color: #f0c9a8; line-height: 1.4; }
+  #confirm { width: 100%; font-size: 19px; padding: 13px; margin-top: 8px;
+             background: linear-gradient(180deg, #e0643c, #b8431f); border-color: #ffb59d; color: #fff; }
+  #cancel { width: 100%; margin-top: 6px; }
+  #actions { display: none; gap: 8px; }
+  #actions button { flex: 1; }
+  #intentlist, #log { font-size: 13.5px; line-height: 1.5; color: #e6dcc4; }
+  #log { max-height: 132px; overflow-y: auto; }
+  #log div { border-bottom: 1px dotted rgba(201,164,92,0.25); padding: 2px 0; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(18,14,30,0.72);
+  }
+  .sheet {
+    max-width: 620px; width: 100%; max-height: 92%; overflow-y: auto;
+    background: linear-gradient(180deg, #38305a, #2a2342);
+    border: 2.5px solid #c9a45c; border-radius: 18px; padding: 26px 28px; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  }
+  .sheet h1 { font-size: 40px; color: #ffe9a8; margin-bottom: 6px; }
+  .sheet h2 { font-size: 27px; color: #ffe9a8; margin-bottom: 8px; }
+  .sheet p { font-size: 16.5px; line-height: 1.55; color: #ece1c8; margin: 8px 0; }
+  .sheet .big { font-size: 20px; padding: 14px 34px; margin-top: 14px;
+                background: linear-gradient(180deg, #2e8f84, #1f6f66); border-color: #7fe8dc; color: #fff; }
+  .sheet ul { text-align: left; font-size: 15.5px; line-height: 1.6; margin: 10px 6px 10px 22px; color: #ece1c8; }
+  .upgrade { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 13px 16px; font-size: 16px; }
+  .upgrade small { display: block; font-weight: 400; color: #d9cdb2; margin-top: 2px; }
+  @media (max-width: 760px) {
+    header h1 { font-size: 16px; }
+    #mapline { font-size: 12.5px; width: 100%; order: 3; }
+    header button { padding: 7px 11px; font-size: 14px; min-height: 40px; }
+    #main { flex-direction: column; }
+    #stage { flex: 1 1 auto; }
+    #panel {
+      width: auto; flex: none; height: 37%; border-left: none;
+      border-top: 2px solid #c9a45c; padding: 8px;
+    }
+    #banner { font-size: 17px; padding: 6px 14px; }
+    .sheet h1 { font-size: 30px; }
+    #log { max-height: 84px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>🏮 Lanternfall Tactics</h1>
+    <div id="mapline">Campaign</div>
+    <div class="spacer"></div>
+    <button id="guidebtn">Guide</button>
+    <button id="endturn">End turn ⏭</button>
+  </header>
+  <div id="main">
+    <div id="stage">
+      <canvas id="board"></canvas>
+      <div id="banner"></div>
+    </div>
+    <aside id="panel">
+      <div class="card">
+        <h2>Turn order</h2>
+        <div id="turnorder"></div>
+      </div>
+      <div class="card" id="preview">
+        <h2>Attack preview</h2>
+        <div class="vs" id="pv-vs"></div>
+        <div class="nums" id="pv-nums"></div>
+        <div class="notes" id="pv-notes"></div>
+        <button id="confirm">⚔ Confirm attack</button>
+        <button id="cancel">Back</button>
+      </div>
+      <div class="card" id="unitcard">
+        <h2>Unit</h2>
+        <div class="uname" id="u-name">Tap a teal unit</div>
+        <div class="ustats" id="u-stats">Blue tiles are where it can move. Red rings are who it can hit. Check the enemy intent below before you commit.</div>
+      </div>
+      <div id="actions">
+        <button id="waitbtn">Wait here</button>
+        <button id="undobtn">Undo move</button>
+      </div>
+      <div class="card">
+        <h2>Enemy intent (next turn)</h2>
+        <div id="intentlist"></div>
+      </div>
+      <div class="card">
+        <h2>Battle log</h2>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="overlay" id="title">
+  <div class="sheet">
+    <h1>🏮 Lanternfall Tactics</h1>
+    <p>The vale's lanterns went dark and the raiders came. Lead six lantern-keepers
+       through <b>4 maps</b>: ford, river, holdout, and the Warden's gate.</p>
+    <ul>
+      <li><b>Tap a teal unit</b>, then a blue tile to move. Red rings can be attacked.</li>
+      <li>Every attack shows a <b>damage preview</b> first: damage, hit %, counter.</li>
+      <li>Forest hides you, hills extend archers, forts heal, rivers need bridges.</li>
+      <li>Read the <b>enemy intent</b> panel: it shows who they plan to hit.</li>
+    </ul>
+    <button class="big" id="startbtn">Begin the campaign</button>
+  </div>
+</div>
+
+<div class="overlay" id="guide">
+  <div class="sheet">
+    <h2>How to play</h2>
+    <ul>
+      <li><b>Your phase:</b> each teal unit moves and acts once. Tap unit, tap blue tile, then tap a red-ringed enemy to preview, Confirm to strike. Or Wait.</li>
+      <li><b>Damage</b> = ATK − DEF − terrain. Forest and fort give +2 DEF; forest also makes attackers −15% to hit. Misses tell you why.</li>
+      <li><b>Counter:</b> a defender in range strikes back at half damage. Archers (range 2–3) cannot be countered by melee.</li>
+      <li><b>Classes:</b> Knight guards adjacent allies · Spearman pierces · Archer crits from hills · Pyromancer splashes · Cleric heals 10 · Scout moves again after attacking.</li>
+      <li><b>Terrain:</b> forest/hill cost 2 move · hill gives ranged +1 range and +10% hit · fort heals 4 · river blocks, bridges cross.</li>
+      <li><b>Enemy intent</b> arrows and list show their plan. Bait them, block bridges, finish wounded foes.</li>
+      <li>Win maps to pick a party upgrade. Units keep their wounds, so heal with Mira and forts.</li>
+      <li>Keyboard: arrows move cursor, Enter select/confirm, Esc back, E end turn, G guide.</li>
+    </ul>
+    <button class="big" id="guideclose">Back to battle</button>
+  </div>
+</div>
+
+<div class="overlay" id="popup">
+  <div class="sheet">
+    <h2 id="pop-title"></h2>
+    <p id="pop-text"></p>
+    <div id="pop-upgrades"></div>
+    <button class="big" id="pop-btn">Tap to continue</button>
+  </div>
+</div>
+
+<script type="module">
+// Lanternfall Tactics single-file build: modules inlined in dependency order
+// (data, engine, ai, audio, render, main), assets embedded as data URIs.
+
+const ASSETS = {"tile-bridge": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAEaklEQVR42u2c6VMTMRiH85dwlF5AaSkU8LsKitxnuUGkUG4Q5Co3KAoih6PCPxsTlBmOtpvsZjfJ7vvh1xl2nzfJ5skehWFRYuoMQ+QFVU+eYl3zYvmWmY2Pf35cu3Rjqe+qia+Wxx8d2rFHQM3MJdZZrMjULfzKu9/WMyAxfaHNRMVG9k3V1c5dW+oXVae+YdGJvz/i4iN9G8+2xYb3DOtqZ6+xHeN3MqYE1NCVrfmBSwld9U8FVJEPt6Y6fZ5zX5ScYSqMEdG7+cPc3+EhjxMf/2JLuwgmV270F0Bv4v2bLhJAr00aC4kO7eolIP7hBLOmbukW8/BeSgX5VmumDskYbGzsKL/oxRvPiBMqwO4zJDFzaaquZu6nteOycUEg+njl5dTMXOXdXz11nnNfIn2RdXt5cp25f9cLqFv4w8XTm3iuffRXJixtVAzuMHG187/ZBLB2rEIS05daLRBUST7sSGQgk3V7PHWK7epTldCHDFYWzXckMERengmoT/gsNQj1PvMCaPF9zHYO9Xz1KFuxmUFAvbl6OANUOQPgGi7pHhAbO8ZXi41MoSzwYnkUGz1iLyAs8GJ5ECBbQJSjgLIq8ZWpM6zz+KN3AkYO2QsIC7xYHgSAAK8LGD5gLyAs8GJ5ECBbQAVHAWWBF8uDAOkChvbZCwhrJ1+W3MQqjccJHnntgEEA8I8FRAb3mAsoqzsfHTtRajyeE6AaDwJAgHN8WV9GQQEDu+wFhAVeLI/KOQooC7xYHgRIF9C/w15AWODF8loLqEz9AAHAgwC9BZT1bXM8R2/j2PgZF8/bvu58bOI7F4+8NkGq8SBAuoBkhuMPJhkMvFgeBMgWUMpRQFngxfKotHeLvYCwuvPhnk2lxsMtINix4ilhygkAHgS4S0D5MPu/1NDrJ881FHhjHsEEuVhAZPQEBBgK6N5gLyAs8GJ5EAAC3MWXNM3yCShpWWAuCJGCEMeAKBvuzdjavu48CnWtsxcQFnixPCofOoYJkikAJkgcXzZwYEJA5xp7AWGD7atcPG/7XuNRkKOAssCL5UGAbAHw5kJ4ayK8NRHe+QZvTYS3JsIKhrcmevMeECBfrKwknNzDVtvwclCgbQWLjL9lCYtuU0b8zYuGTKhn23I/yOkDK36bdoUgUUF+avt/Soj1hz87mXD/obS+ZQapOKhA54Yj/fjezXHXFDZMChbQ+hHnSmH9ZM59wa5NnK+WJyUty/8mXVB7osdnZ5DMzsN9B1pM0tPcnTluEKB6Ah1rhkxRw5Q1AfT0v08ouY8f/vw0/rZV7GtaeLy9dSVvDSR/kKiG/O2fPDVxhfUptQQ4LYM+jcAZwCxkDfualySt1EnFBdCJcUmKGtJajTfYvY0RXZlWU/hmGotoJ1/ozV7nPgpeT2TdzibAgYN3IgGy4lQbE/I1LeJ8KaKr24AxSqBry3IbVlLUMO1IPwWvJrhrcgrwd6zbM8iX41Jl0NBrr+wxGApwa4ob5w0XSHHjXG55PbtCx/MX1/QKLXKAaLoAAAAASUVORK5CYII=", "tile-forest": "data:image/png;base64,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", "tile-fort": "data:image/png;base64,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", "tile-hill": "data:image/png;base64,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", "tile-plain": "data:image/png;base64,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", "tile-water": "data:image/png;base64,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", "unit-archer-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACCUlEQVR42u3bP0oDQRTH8RxDLFNZWEnIKSys9xCCYOUZrESC5/Ay9hYieIiVFBOGYWZ35+/Ovvf9wesMyO/j2x2zyW5HCCGEEEIIIYQQQgghhBBCCCGEdJrD9dVIC40LnxtaWqn4JRCPD3ejPTRbofgpCAAal+8iuABLEf5+vkYAANhm+TYCAIXL//58bYIAgFN6aACoWP5U8TEQACQAxJQ/h5ByHFUNkFL+FELKZQgAANYByCk/hABAo7/+klvABhTeAAA6AIg5DakEKFG+D2EKIITABrABMgGWIqh9L6jm5QcAAOQjLH1YP4eg+olYCYCY8gEotAUxH1UBoDBC7OeE5rZAHcDb4Xa0J+WJmP16ADIBfBChZ8K+16VsAQALJlR4KsDp/cOLAEDmxACYAWBlADMABOb0fF9+PACXsX4OgDUALAguP2zAdq7/MfcBX/Hne4Oqe0AvAPZxFIBGAKH/igFoCOBDUAXw+3IcSw8AAAAQ+3sA0BmAim9VnouqBZBzGVKzAbVOQCkANoKqDQAAAAB6ATAIBkA8Qu8bAAAbAIBoBAAEl5+D4AKIRAAAAACebvZVB4CJ1C7fTCkAcQgAAABAzwD2WxMiEQAQfgLKOQmJB2hVfs4WuO+QAgCATgBJGcysADA4o6/0zgDEYwwbHMoHAQAAAOAewM2Y4uVjEArfLhohafkHU7nplG29/twAAAAASUVORK5CYII=", "unit-archer-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACCElEQVR42u3bPU7DQBCG4ZwhFYegQhyDggIaizOkQpyCmoNQcQBKaugpEBKHMEqx0mq1a3v/1zPvJ01HJPQ9jL3EyeFACCGEEEIIIYQQQgghhBBCCCGEDJrj5fVMC40LXxta6lT8FojT7dVsD81WKH4JAoDG5bsILsBWhL+frxkAAPZZvo0AQOHyv1+fmyAA4JQeGgAqlr9UfAwEAAkAMeWvIaQcR1UDpJS/hJByGQIAgD4AOeWHEABo9NdfcgvYgMIbAMAAADGnIZUAJcr3ISwBhBDYADZAJsBWBLXvBdW8/AAAgHyErQ/r1xBUPxErARBTPgCFtiDmoyoAFEaI/ZzQ2haoA7g4Pc32pDwRs18PQCaADyL0TNj3upQtAGDDhApPBXj/+PQiAJA5MQBmAOgMYAaAwLw83hQfH4AZ++cA6ABgQ3D5YQP2c/2PuQ/4ij/fG1TdA0YBsI+jADQCCP1XDEBDAB+CKoDft7u59AAAAACxvwcAgwGo+FbluahaADmXITUbUOsElAJgI6jaAAAAAGAUAINgAMQjjL4BALABAIhGAEBw+TkILoBIBAAAAOB4/1B1AFhI7fLNlAIQhwAAAACMDGC/NSESAQDhJ6Cck5B4gFbl52yB+w4pAADoBJCUyUwHgMkZfaUPBiAeY9rhUD4IAAAAAPcAbsYULx+DUPh+0QhJyz/1oFMDQWfRMQAAAABJRU5ErkJggg==", "unit-brute-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACCUlEQVR42u3XO07EMBSF4VkGoqRCiHJEzTqyC1rWQIVGiHWwJCp2YTSFpSiKiW1s34f/I90KZSY+H3E8pxMhhBBCCCGEEEIIIYSQBvm4fAbuX8Ei4li6VxflpxamaYGa723IQkcv+Og+XJZfsvgeJUh9r1kEKfipTkctijjf3gS2nQ4IqbJzR+v7x9zpqKT0IwzKLzx7tyh/jUD5BT/WWpYfh/IzEXqUvwWg7T9ONb2HlgEAgAiVD4KTJ8Dti9wSgMsTlQWA5fnB9y9q7eWnAFxBaN16cgDcQGg89ZQAmIb4/noL12lRfvwsKQCzELG4GozttZJPgFmIbYl7s1f23rQs/78AZiByis0dbQBungAADCC03v8BAMAOQsv7mBagFqFX+VMClCK0/u4pAN7Pj+FocsrP+RwAKspPgdRcB0AjgNqRBDC7/QAAQBMEAAoB9spf/x0AYYBSiOnLL0XIBciFAKAzwBEEAIMAUhAADAZQH80A7su/5uf1KYweAFb//VIAOQgAAAAAAAD4OwEBYACA8oURAAAAAAAAAAAAAQDKF0YAAAAA3AO83N+pmCkBtJQfBwAA5tx+9rYh9n8AAGD/F3wPAAAAAJyAhN4D3spftqO1/DgJgMVs4Y4AtmOreCtTAKACYvE2FQCiEIt3hILrABAetqIZi58ZwsexlMLBcV3yKEhC6vILaXgTeeqbvn8AAAAASUVORK5CYII=", "unit-brute-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACDElEQVR42u3XvU3EMBjG8ZvhKmZAlAzAENBYzEDJFExDdQNQUjMAFVsEXWEpimJiG9vvh/+P9FYod/HzI47vdCKEEEIIIYQQQgghhBDSIB+fXwv3r2ARcSzdq4vyUwvTtEDN9zZkoaMXfHQfLssvWXyPEqS+1yyCFPxUp6MWRZzv7he2nQ4IqbJzR+v7x9zpqKT0IwzKLzx7tyh/jUD5BT/WWpYfh/IzEXqUvwWg7T9ONb2HlgEAgAiVD4KTJ8Dti9wSgMsTlQWA8HDr+xe19vJTAK4gtG49OQBuIDSeekoATEN8v78t12lRfvwsKQCzELG4GozttZJPgFmIbYl7s1f23rQs/78AZiByis0dbQBungAADCC03v8BAMAOQsv7mBagFqFX+VMClCK0/u4pAG5eXpejySk/53MAqCg/BVJzHQCNAGpHEsDs9gMAAE0QACgE2Ct//XcAhAFKIaYvvxQhFyAXAoDOAEcQAAwCSEEAMBhAfTQDuC//mp/L4zJ6AFj990sB5CAAAAAAAADg7wQEgAEAyhdGAAAAAAAAAAAABAAoXxgBAAAAcA9wfnpWMVMCaCk/DgAAzLn97G1D7P8AAMD+L/geAAAAADgBCb0HvJUftqO1/DgJgGC2cEcA27FVvJUpAFABEbxNBYAoRPCOUHAdAMLDVjRj8TND+DiWUjg4rkseBUlIXX4Bj3alVPaAmsUAAAAASUVORK5CYII=", "unit-cleric-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABpElEQVR42u3bsU3DQAAF0IyBKBiDikk8BBUVM1AzAgNAwyQZgAJRMAGNUSSQIsuX2OfzXXz3vvQrJ7L0n2I7kbLbiYiIiIiIiEij+Xq87Ye1CgAAAgCAAADQfH729/3UAigw+hyMsbHn1PALIQBkHn+IAMAnwD0AgKcgAbAwH69PPYDMg59rSoDnhzsIc8ZfggAg0fixCAASjh+DACDx+HMRAACob/y5CIfBhwVw1Jvrq5NDh44DSABwGPe/ofFDxwEAqOPyEwswFQGAe4CnIAAAAAAo8E0YAIC2fw0FkBgh5jwAEiHEngPAX74/9/1Yp4wfei+AheOHQKa+FsAKAHMKAAAAAAAAAADQJsAUhOYB1hwfAAAAACYALP3/VqgAAAAAAKBtgHMITQOs/QQEAAAAAAAAAAAAAEBBgFMIzQLkHB8AAAAARgDe316yFcAgOccHAAAAgMIAoRtxkwC5b8AALgAgdBlqEqDE+AAAAGgZoDtuQYBu2JoBulABFBr+ElsbQFcJQGf88gAQSiBsefzNI9Qw/tYhqo3RobQ9dmo4kbj8AgBArJ0epuctAAAAAElFTkSuQmCC", "unit-cleric-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABo0lEQVR42u3bsU3DQAAF0IyBKJiEMag8BBVjUDMCA0CTSTIABaJgAhqjSCBFli852+e7+O596VdOZOk/xXYiZbcTERERERERkUbztX/oh7UKAAACAIAAANB8fg6PfWwBFBh9CsbY2FNq+IUQADKPP0QA4BPgHgDAU5AAWJiPt+ceQObBLzUlwMvTPYQp4y9BAJBo/LkIABKOPwcBQOLxpyIAAFDf+FMRjoMPC+Ckd7c3Z4cOHQeQAOA47n9D44eOAwBQx+VnLkAsAgD3AE9BAAAAAFDgmzAAAG3/GgogMcKc8wBIhDD3HAD+8v156McaM37ovQAWjh8CiX0tgBUAphQAAAAAAAAAAKBNgBiE5gHWHB8AAAAAIgCW/n8rVAAAAAAA0DbAJYSmAdZ+AgIAAAAAAAAAAAAAoCDAOYRmAXKODwAAAAAjAPv312wFMEjO8QEAAACgMEDoRtwkQO4bMIArAAhdhpoEKDE+AAAAWgboTlsQoBu2ZoAuVACFhr/G1gbQVQLQGb88AIQSCFsef/MINYy/dYhqY3QobY+dGk5kXn4Blz8PgE82vWgAAAAASUVORK5CYII=", "unit-hexer-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABm0lEQVR42u3avU3DQBiAYY+BKKkoKCOG8Ra0zEBFwSBMkZoNkootDqUwojjAse/PvueTvi6A9D6JzwkZBmPMhudwexNUqBgfQOX4EACIDwGA+BAAiA8BgPgQAIgPAYD4EBoBgFA5PoDK8SEAEB8CAPEhABAfAgDxIQAQHwIA8buHaCF8txAtxocgvjPAgSx6W3N+fwmXXRN6+h1qrgBIsWoCAGAqIagIoF8E9SoiqFYRQa2V83p4CLGdEz/2c4omAoiBzHmcopkA5u61f/9t/AgACgJcgv+3ADIAzAnfJUQJgCno6Ri+F0KG+DGEWHwIhQFi8a9BALAQ4K9nv1cBgH4A1p4BABIALL0L2jXA5/NjSL0TwJL7/u4QcgKkRtjl5ScXQI5XAQAAANwBJbgTEh9AXwBrEXwOlOhjafErA/iPWCMAMZCht8kd3zckAAAAAACA0r/M0/1dKLFKAwBgItf/UgDOAQD9Xn5chgAAAAAAgOLDMP7cCgBjZPuK3iDAbjHGDa/4EAAAAOAMcBgLv38Mb87E3iaaMcvmC6gw0eMGaZRxAAAAAElFTkSuQmCC", "unit-hexer-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABm0lEQVR42u3avU3DQBiAYc+QiiEoGQUaKzNQMgU1g1AxQmo2IBVbHEphRHGAY9+ffc8nfV0A6X0SnxMyDMaYDc/h9i6oUDE+gMrxIQAQHwIA8SEAEB8CAPEhABAfAgDxITQCAKFyfACV40MAID4EAOJDACA+BADiQwAgPgQA4ncP0UL4biFajA9BfGeAA1n0tub8+hwuuyb09DvUXAGQYtUEAMBUQlARQL8I6lVEUK0iglor5+bxKcR2TvzYzymaCCAGMudximYCmLvX/v2X8T0AKAhwCf7fAsgAMCd8lxAlAKagH6fwvRAyxI8hxOJDKAwQi38NAoCFAH89+70KAPQDsPYMAJAAYOld0K4BPt/uQ+qdAJbc93eHkBMgNcIuLz+5AHK8CgAAAOAOKMGdkPgA+gJYi+BzoEQfS4tfGcB/xBoBiIEMvU3u+L4hAQAAAAAAlP5lDg/HUGKVBgDARK7/pQCcAwD6vfy4DAEAAAAAAMWHYfy5FQDGyPYVvUGA3WKMG17xIQAAAMAZ4DAWfv8Y3pyJvU00Y5bNF6X1NqBhEhPfAAAAAElFTkSuQmCC", "unit-knight-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACN0lEQVR42u3aPUrEUBSG4VmGWFpZWMngOqxnA6KFYOsarETEdbgkK3cRuUUgZpI7OfmZ8/d+cEAk03xP7tzkMrsdIYQQQgghhBBCCCFO8vt619CCYvkAGAAAwQAACMrlA2AAAAQDACAolw+AAQAQNsrnx1dTZgoACBsULym/TLme9lYsXwoAwsrlLxnaVCwfBAAoH4TAAOGAPQGEW2Vblr9FQQAYKz8NwOPD07/h7k8GEPYpywNA6EdcAADIW75XgJRvwRoAKY43vAGEPhP6+X5rxqYPULu2DN/9KyNIACh/o1UwdQBQRKD8mdlfXjRLETjvEZQ9NEtWAm+8Mwrvz/v+5mimlD/0uXbS3f1Ty54KMAQy5TopgNu7f0nh5YdUUgDphL/7pYX3xwKA6+9+aeHWANxvvNLCAUgGUEMI8dgZDcD1Y6clgOf72ypAmJcuiwCl/HYkAO7fci0AdMvvTtgjB+sroI8Q7rxnTYA5nx+bMQQAzgQgQQhz0mkNoIbQQoQ6arYIINmcAdgQoNztIRE8vAm3ACERvAB0H0FDIXgC6IcVcEaAGgJ7gCIAT0EAAAAAADoAc34XBEAFQIIw94dZAJwAmIKgUX5YACnC0LUv11dnmfQImuWHBziFoF1+CoAxBAvlt7PLEKvlpwGoIWiWnwpgCKH8DwAlhPJ32QS1AVJsxGPRLj/tKgBAL4fuGAI4DEy8wp0BuAY5BB7KByF3+SBQPnsAmzHFxwfJ+XJG2T4BCZmXP8SMOIMk2ghnAAAAAElFTkSuQmCC", "unit-knight-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACOklEQVR42u3aO07DQBSF4ayBikVQIRZCAU3EGlKyByREx0aoWAAlNQugYhdGg2TJOLYz14/c13+kKyGUNOfzZOyRdztCCCGEEEIIIYQQQpzk5/2uoQXF8gEwAACCAQAQlMsHwAAACAYAQFAuHwADACBslI/Pr6ZMDQAIGxQvKb9M+TztrVi+FACElctfMrSpWD4IAFA+CIEBwgF7Agi3yrYsf4uCADBWfhqAp5fXf8PVnwwg7F2WB4DQt7gAAJC3fK8AKZ+CNQBSHG94Awh9JvT99tyMTR9g6rNl+O1fGUECQPkbrYLaAUARgfJn5uLqplmKwHmPoOyhWbISeOKdUXh/Lg+PR1NT/tD32kl39deWXQswBFLzOSmA26t/SeHlRSopgHTCX/3SwvtjAcD1b7+0cGsA7jdeaeEAJAOYQghx2xkNwPVtpyWAw+31JECYhy6LAKX8diQA7p9yLQB0y+9O2CMH6yugjxDuvGdNgDnfH5sxBADOBCBBCHPSaQ1gCqGFCHXUbBFAsjkDsCFAudpDInh4Em4BQiJ4AejegoZC8ATQDyvgjABTCOwBigDcBQEAAAAA6ADMeS8IgAkACcLcF7MAOAFQg6BRflgAKcLgO0T3D2eZ9Aia5YcHOIWgXX4KgDEEC+W3s8sQq+WnAZhEUCw/FcAQwt//ANBBKH+XTVAbIMVGPIqhXH7aVQCAXvbdMQSwH5h4hTsDcA2yDzyUD0Lu8kGgfPYANmOKjw+S8+GMsn0CEjIvv/+3fxWhHuAWAAAAAElFTkSuQmCC", "unit-pyromancer-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACCklEQVR42u3bO0oEQRSF4VmLJqMYirGRi6hdCEaGExu5FBcwizEynNikpIOWpqnHrZ56dNX9LxwwEArO13VbZOZwYBiGYZhO5/PxwdJCw/IBAEB3+SAAQPkgAED5uREupyOgtQGm0n2heUH51yCEygehMICkfPUI0vJTEVLKV41QG+D3/ALA1vKlCL7i11GPUAvAVb4PAYAMCAAULj8FIFS+CwEAAPZffgghZf2oXUMlAUI3wF7O/1F7A3KVL7kF6yfdB7BEACDzGnKVv0ZQcwNyl+9DAAAAPeXHEFIAePoL3gIfAE+/J293t0Vvgcqnfyq1VCR/kvqe/qHLL1m6L7F1pGLttCg+BGGe7+2UqfT5Z8qviDCXvgyrp8ENUAOwp3eAaoBaGLGzAVjM99eHjWUqVfJ70jMBSASQBgAA9CKknAcAAGMhpJ4FQEaELecAkAlh6xkArP41vY6k/Gs+LQ1ABMAFkvPj6gAkAuT+vgAAAAAAAABjlZ+CAAAAAAAAAAAAANBuft6fbO4AAEA/66cUgAQBAAAAUA9Q8xsyAAAAAAAAAAAAAOOXL0EAAAAAAAAAAJUAr8cbWyMAAAAAAI79Xwsg9B4AAICx109sDQEAAAAAAACABgCzTAMA48jwAMaXnQCYUQFMLxkRwAAAAAC9IswvZxAaIIxSfq8Qww+lK0dhMqIxzLb5A+Ghm4R3KTHZAAAAAElFTkSuQmCC", "unit-pyromancer-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACDElEQVR42u3bO0oEQRSF4VmDJi5BXIWRK1CQQlyC4SzA2NUYGc1ijAwnNinpoKUp6nGrpx7ddf8LBwyEgvN13RaZORwYhmEYZqdz83a0tNCxfAAA0F0+CABQPggAUH5phPP7LaCtAabSQ6F5QfmXIMTKB6EygKR89QjS8nMRcspXjdAa4Pf0AMDa8qUIoeLdqEdoBeArP4QAQAEEACqXnwMQK9+HAAAA2y8/hpCzftSuoZoAsRtgz6f/qL0BpcqX3AL3SQ8BLBEAKLyGfOW7CGpuQOnyQwgAAKCn/BRCDgBPf8VbEALg6Q/k+vm16i1Q+fRPpdaK5E/S0NM/dPk1Sw8ltY5UrJ0exccgzP2dnTKVPv9M+Q0R5tKXYfV0uAFqALb0DlAN0AojdTYAi/n+/LCpTKVKfk96JgCZANIAAIBehJzzAABgLITcswAoiLDmHAAKIaw9AwDnX9NuJOVf8mlpABIAPpCSH1cHIBOg9PcFAAAAAAAAGKv8HAQAAAAAAAAAAACAfvPz9WhLBwAA9rN+agFIEAAAAAD1AC2/IQMAAAAAAAAAAAAwfvkSBAAAAAAAAABQCXD19GJbBAAAAADAs/9bAcTeAwAAMPb6Sa0hAAAAAAAAANAAYJbpAGA8GR7AhLIRADMqgNlLRgQwAAAAwF4R5pczCB0QRil/rxDDD6UrR2EKojHMuvkDFGj1XZModaMAAAAASUVORK5CYII=", "unit-scout-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABi0lEQVR42u3azU0DMRSF0ZSB2LCiA6qhA3phiRB1UBKNBLGYFZP58Thj+73zSd4y1j3SSAm5XCRJkiRJkiRJkiRJkuZ6eXy4WuHkwdeOlRoND6Kj8SF0MD6EDsaH0MH4EO4A8PP9/u8AOGH8ueH3QFj3AMCW8dcQrFsIsGf8JQTrFgCUjH8LwboAcrx+vIYqIRwZfw7BugAACAAAnYRgfADjI9QAsGYDBOMv9Pb8dN16jnwbuuc5xq+EUDI+gAoQpcMDOAhS628BaHwAAMg7fhoEAAAAAAAAAILxAQAAAAAAgBwAo4wfFuHz42sogL/7hhp/OqOMP51Q44+AMHdf40PIM34YBADGz4kQZfzps8BQCLcuOzLAUAgAjJ8TYelyUQC6RVi7VCSA7hC2XCYaQFcIABoCbL3E6ABdImQaf+mfM00Q9jw0OkATBAANAfY+LAPAaQglD8kC0AQhy/ilCHd9DUX8GUqtn6l08x1RVgA/xAIAoNdeBzyhAgAh9/ijQKTK8ElRVBlMKusXMiNmJyp/LI8AAAAASUVORK5CYII=", "unit-scout-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABjElEQVR42u3avU0DQRSFUbcAdRDSBwkRNVENNRASUwCNGBFsxHp/Zsc7M++dT5qUHd0jrWTjy0WSJEmSJEmSJEmSJGmux6fnqxVOHnztWKnR8CA6Gh9CB+ND6GB8CB2MD+EOAD8f7/8OgBPGnxt+D4R1DwBsGX8NwbqFAHvGX0KwbgFAyfi3EKwLIMfrx2uoEsKR8ecQrAsAgAAA0EkIxgcwPkINAGs2QDD+Qg8vr9et58i3oXueY/xKCCXjA6gAUTo8gIMgtf4WgMYHAIC846dBAAAAAAAAACAYHwAAAAAAAMgBMMr4YRE+v76HAvi7b6jxpzPK+NMJNf4ICHP3NT6EPOOHQQBg/JwIUcafPgsMhXDrsiMDDIUAwPg5EZYuFwWgW4S1S0UC6A5hy2WiAXSFAKAhwNZLjA7QJUKm8Zf+OdMEYc9DowM0QQDQEGDvwzIAnIZQ8pAsAE0QsoxfinDX11DEn6HU+plKN98RZQXwQywAAHrtbcATKgAQco8/CkSqDJ8URZXBpLJ+AU/MKaIq1KzKAAAAAElFTkSuQmCC", "unit-spearman-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACJUlEQVR42u3bPU7EMBCG4RwDUVBQUVChFeegziGQaDkDFUKIc3AkKm5hNhIrBZRs7LHjsWfekabZZIn0PUz+dxgoiqKG97ePQAqK4QMAgO/wQQAAAACUwwcBAAAAUA4fBAAAAEA5fBAA8FWPD3dh3iQCgG8AEJiCfupweREAqBh2bAOgFLwUAoDCwadCAACA3fBjEAAAwHb4WwgANDYBTEFlAKZA+SwIAADaq6/PlzB1TvCnvwFABoAE4v93ASgAcHUM9tRzlHPLAdgZIHY5AJnh5wLEIAAQibD0+dZyJqAQgLQlAOyGKgMwBQDYREjZHgAA2EJI3RYABREk2wGgEIJ0GwD81uvhNix1TPhr3wXgWN/P90Ea/hpI7LouAabAtzoHIKVdXQ3HBL8GoQlgYgok4c8RANgx/CmImHUAKBj+uVBqIpgGyA2xBoIrAElArUxBdwCl/ntbmYLuAXICAkAx/BoIAAh3RSXa5NWwRYCupgAAAPwC7Hmw3AvA3IG4t7MgAAAAAAAAAOBquLM7ol1NQct3Q80+F+jleYCb3VCLT8RcPphp6Zmwi5e0Wn4rws1bcjn3a55urqu0aQApQq3wXQCkQEzr1QzfFcASyNLnAChXbYCYA7Gb3w1PYbQI4GYKNADYDSnufgAAAADvAOO8FQHGhTYLMK51YwB/MCwAjD137wAjAIRfFAAEZQSOATo9WDgF7TJ4q0XooPgOuzQcRcnqB8DI2GKiYqsvAAAAAElFTkSuQmCC", "unit-spearman-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAACJ0lEQVR42u3bPU7DQBCGYZ8hVUTBCagQB6GAxuIMKTkFp6HKAVJScwAqbrFgCZCD7Hg9u97ZnXlHmiZ2sPQ9jP/TdRRFUd3p7T2QgmL4AADgO3wQAAAAAOXwQQAAAACUwwcBAAAAUA4fBAB81eH+NoybRADwDQACU9BO7W7uAgAFw45tAJSCl0IAkDn4tRAAAGA3/BgEAACwHf4SAgCVTQBTUBiAKVA+CwIAgPrq4/UlDJ0S/O/fACABQALx/7sAZAC4vtr/9Rjl0nIANgaIXQ5AYvipADEIAEQiTH2+tJwJyAQgbQkAu6HCAEwBADYR1mwPAABsIazdFgAZESTbASATgnQbAPzU/vAcpjom/LnvAvBdn8eHIA1/DiR2XZcAQ+BLnQKwpl1dDccEPwehCWBiCiThjxEA2DD8IYiYdQDIGP6lUEoimAZIDbEEgisASUC1TEFzALn+e2uZguYBUgICQDH8EggACHdFOdrk1bBFgKamAAAA/AJsebDcCsDcgbi1syAAAAAAAAAA4Gq4sTuiTU1BzXdDzT4XaOV5gJvdUI1PxFw+mKnpmbCLl7RqfivCzVtyKfdrdo9PRdo0gBShVPguANZADOuVDN8VwBTI1OcAKFdpgJgDsZvfDQ9h1AjgZgo0ANgNKe5+AAAAAO8A/bgVAfqJNgvQz3VlAGcYFgD6lrt1gB4Aws8KAIIyAscAne4snII2GbzVInRQfIedG46iZPUFiQLJAUz58zAAAAAASUVORK5CYII=", "unit-warden-e": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABrUlEQVR42u3cvU3DQBgG4OxBwxSMQE2dUZiBEiHmoGQC5khFSU1j5M4goyR39n3387zSV1nKSe9jfHHicDiIiIiIiIiIiIhUlO+Ph2nrY3JF+f8VmXpMAAAQAO2Uv1Zm6jEBAGDPvDy/TgACAObi/w4AANuVvywz9VjJ8ptH6AGgyeK/3u+nEgMAAAAAHQB0twH3AtDNzdjp7WnKHe+AAIxb/t4IAACMC+D6D6CN8vdCAADAJQiAsx9AEwDH25spZbYoP3XtbgBSCwBQAUAuQs66ADIRctcc/vqfg7DFegASEbZcz+XnApA9Xx9A8ACoDKC5L+FHARhiA64BwdkPAACAIAAbcKUANuBCCM5+AAAABI0NuFIAGzCA/ssHAAAAgJ3n8/HOBhxZ/nKc/YHlr0EACESYB0AFCGsQAAIhbMAVQCi/AggAhW7AmkAY4Q7YX0AlHz/YAwIBzv14Q/kAAAAA0O+X8ACCz/5LfkWpfAAAAADocwMGEIRw7b8zUH4ZgGNY9/P0CrCEOPPU9HExAAIeWwcwKsAviMGnjjdDiq/wIQllgxm66FKYImn5ARBcEPQtQ1jDAAAAAElFTkSuQmCC", "unit-warden-p": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABqklEQVR42u3cO07EMBQF0FkBq0JIdBRUWROroULUFBTULICKkpomKF1Ag2bGTvz8OVd6VSQs3WNiwnwOBxERERERERERkYry/Xo3b31NLij/vyJTrwkAAAKgnfKPlZl6TQAA2DMvb+8zgACApfi/AwDAduWvy0y9VrL85hF6AGiy+K/nm7nEAAAAAEAHAN0dwL0AdPMw9vH4MOeOv4AAjFv+3ggAAIwL4P4PoI3y90IAAMAtCIDdD6AJgKvr2zlltig/de1uAFILAFABQC5CzroAMhFy1xz+/p+DsMV6ABIRtlzP7ecMkD1/PoDgAVAZQHMvwo8CMMQBXAOC3Q8AAIAgAAdwpQAO4EIIdj8AAACCxgFcKYADGED/5QMAAADAzvP5dO8Ajix/PXZ/YPnHIAAEIiwDoAKEYxAAAiEcwBVAKL8CCACFHsCaQBjhCdhvQCX/fnAGBAKc+vCG8gEAAACg3xfhAQTv/nM+Ral8AAAAAOjzAAYQhHDp1xkovwzAFNX9svDUK8Aa4sS7pqfVAAh42zqAUQF+QQw+VUTxFUbZYMYuuhSmSFp+AMkTWHk+99/5AAAAAElFTkSuQmCC"};
+
+// ---- src/data.js ----
+// Lanternfall Tactics data: classes, terrain, campaign maps.
+// Numbers ported from the Rust balance model in concept/main.rs.
+
+const GRID_W = 12;
+const GRID_H = 9;
+const BASE_HIT = 90;
+const CRIT_CHANCE = 10;
+const COUNTER_FACTOR = 0.5;
+const SPLASH_FACTOR = 0.5;
+const HEAL_AMOUNT = 10;
+const FORT_HEAL = 4;
+
+const CLASSES = {
+  knight:     { name: 'Knight',     hp: 30, atk: 11, def: 5, mov: 4, rmin: 1, rmax: 1, ability: 'Guard aura', desc: 'Adjacent allies take 1 less damage.' },
+  spearman:   { name: 'Spearman',   hp: 26, atk: 10, def: 4, mov: 4, rmin: 1, rmax: 2, ability: 'Pierce', desc: 'Hits the enemy behind the target too.' },
+  archer:     { name: 'Archer',     hp: 20, atk: 10, def: 2, mov: 4, rmin: 2, rmax: 3, ability: 'Hill crit', desc: 'Range 2-3. +25% crit from a hill.' },
+  pyromancer: { name: 'Pyromancer', hp: 19, atk: 12, def: 1, mov: 3, rmin: 1, rmax: 2, ability: 'Splash', desc: 'Fire splashes to enemies beside the target.' },
+  cleric:     { name: 'Cleric',     hp: 21, atk: 6,  def: 3, mov: 4, rmin: 1, rmax: 2, ability: 'Mend', desc: 'Heals an ally for 10 instead of attacking.' },
+  scout:      { name: 'Scout',      hp: 22, atk: 9,  def: 3, mov: 6, rmin: 1, rmax: 1, ability: 'Swift', desc: 'Moves again after attacking.' },
+  brute:      { name: 'Brute',      hp: 36, atk: 12, def: 4, mov: 3, rmin: 1, rmax: 1, ability: 'Heavy', desc: 'Slow, huge, hits hard.' },
+  hexer:      { name: 'Hexer',      hp: 18, atk: 11, def: 1, mov: 4, rmin: 1, rmax: 2, ability: 'Splash', desc: 'Cursed orb splashes like fire.' },
+  warden:     { name: 'Warden',     hp: 44, atk: 13, def: 6, mov: 3, rmin: 1, rmax: 2, ability: 'Boss', desc: 'The Lantern Warden. Defeat him to win.' },
+};
+
+const TERRAIN = {
+  '.': { name: 'Meadow', tile: 'plain',  cost: 1,  def: 0, hitTaken: 0,   note: 'Open ground.' },
+  'F': { name: 'Forest', tile: 'forest', cost: 2,  def: 2, hitTaken: -15, note: '+2 DEF, enemies -15% to hit you.' },
+  'H': { name: 'Hill',   tile: 'hill',   cost: 2,  def: 0, hitTaken: 0,   note: 'Ranged: +1 range, +10% hit.' },
+  '~': { name: 'River',  tile: 'water',  cost: 99, def: 0, hitTaken: 0,   note: 'Impassable. Use a bridge.' },
+  '=': { name: 'Bridge', tile: 'bridge', cost: 1,  def: 0, hitTaken: 0,   note: 'Cross the river here.' },
+  'T': { name: 'Fort',   tile: 'fort',   cost: 1,  def: 2, hitTaken: 0,   note: '+2 DEF, heals 4 at turn end.' },
+};
+
+const PARTY = ['knight', 'spearman', 'archer', 'pyromancer', 'cleric', 'scout'];
+const PARTY_NAMES = { knight: 'Bram', spearman: 'Sella', archer: 'Wren', pyromancer: 'Ember', cleric: 'Mira', scout: 'Pip' };
+
+const MAPS = [
+  {
+    name: 'Map 1 · Ember Ford', objective: 'rout', objectiveText: 'Rout the raiders',
+    intro: 'Raiders burned the ford lanterns. Drive them off.',
+    rows: [
+      '............',
+      '.FF....H....',
+      '.F.....FF...',
+      '....HH......',
+      '..F....F..T.',
+      '......FF....',
+      '.H....F.....',
+      '..FF....H...',
+      '............',
+    ],
+    playerAt: [[1,2],[1,4],[0,3],[0,5],[1,6],[2,5]],
+    enemies: [['brute',9,3],['spearman',9,5],['archer',10,4],['scout',8,6]],
+  },
+  {
+    name: 'Map 2 · The Split River', objective: 'rout', objectiveText: 'Rout the enemy across the river',
+    intro: 'Two bridges, one river. Hills reward your archer.',
+    rows: [
+      '.....~~.....',
+      '.FF..~~..H..',
+      '.F...~~..FF.',
+      '...H.==.....',
+      '..F..~~..F..',
+      '....T~~..T..',
+      '.H...==..H..',
+      '..FF.~~.F...',
+      '.....~~.....',
+    ],
+    playerAt: [[1,2],[1,4],[0,3],[0,5],[1,6],[2,5]],
+    enemies: [['knight',9,3],['brute',10,5],['archer',10,2],['hexer',9,6],['scout',8,4]],
+  },
+  {
+    name: 'Map 3 · Lantern Holdout', objective: 'survive', turns: 6, objectiveText: 'Survive 6 turns (or rout them)',
+    intro: 'Hold the fort until dawn. The fort heals whoever stands on it.',
+    rows: [
+      '............',
+      '.FF..HH..FF.',
+      '.F........F.',
+      '...FF..FF...',
+      '..H..TT..H..',
+      '...FF..FF...',
+      '.F........F.',
+      '.FF..HH..FF.',
+      '............',
+    ],
+    playerAt: [[4,4],[5,3],[3,4],[4,5],[6,4],[5,5]],
+    enemies: [['brute',1,1],['brute',10,7],['hexer',10,1],['archer',1,7],['spearman',10,4],['scout',1,4]],
+  },
+  {
+    name: 'Map 4 · The Warden\'s Gate', objective: 'boss', objectiveText: 'Defeat the Lantern Warden',
+    intro: 'The Warden hoards the last lantern. Take it back.',
+    rows: [
+      '....F..F....',
+      '.FF......FF.',
+      '.F..HHHH..F.',
+      '....H..H....',
+      '..F..TT..F..',
+      '....H..H....',
+      '.F..HHHH..F.',
+      '.FF......FF.',
+      '....F..F....',
+    ],
+    playerAt: [[1,3],[1,5],[0,4],[0,2],[1,6],[2,4]],
+    enemies: [['warden',9,4],['knight',8,3],['hexer',10,2],['archer',10,6],['spearman',8,5]],
+  },
+];
+
+const UPGRADES = [
+  { id: 'hp',  name: 'Sturdy cloaks', desc: 'Whole party +4 max HP and heal 4.' },
+  { id: 'atk', name: 'Sharpened steel', desc: 'Whole party +1 ATK.' },
+  { id: 'def', name: 'Iron weave', desc: 'Whole party +1 DEF.' },
+  { id: 'mov', name: 'Trail boots', desc: 'Whole party +1 MOV.' },
+  { id: 'heal', name: 'Lantern rest', desc: 'Whole party fully healed.' },
+];
+
+// ---- src/engine.js ----
+// Lanternfall Tactics engine: state, movement, combat preview and resolve.
+// Pure logic, no DOM. Mirrors concept/main.rs formulas.
+
+
+let nextId = 1;
+function makeUnit(cls, side, x, y, name) {
+  const c = CLASSES[cls];
+  return { id: nextId++, cls, side, x, y, name: name || c.name,
+           hp: c.hp, maxHp: c.hp, atk: c.atk, def: c.def, mov: c.mov,
+           acted: false, movedAgain: false, kills: 0, px: x, py: y, alpha: 1 };
+}
+
+function terrainAt(map, x, y) { return TERRAIN[map.rows[y][x]]; }
+function inGrid(x, y) { return x >= 0 && y >= 0 && x < GRID_W && y < GRID_H; }
+function unitAt(units, x, y) { return units.find(u => u.hp > 0 && u.x === x && u.y === y); }
+function dist(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
+
+// Dijkstra over terrain costs. Enemies block, allies can be passed through
+// but not stopped on (the Rust sim found stacking and jams otherwise).
+function reachable(map, units, unit) {
+  const key = (x, y) => y * GRID_W + x;
+  const cost = new Map([[key(unit.x, unit.y), 0]]);
+  const prev = new Map();
+  const queue = [[0, unit.x, unit.y]];
+  while (queue.length) {
+    queue.sort((a, b) => a[0] - b[0]);
+    const [c, x, y] = queue.shift();
+    if (c > cost.get(key(x, y))) continue;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (!inGrid(nx, ny)) continue;
+      const occ = unitAt(units, nx, ny);
+      if (occ && occ.side !== unit.side) continue;
+      const nc = c + terrainAt(map, nx, ny).cost;
+      if (nc > unit.mov) continue;
+      if (nc < (cost.get(key(nx, ny)) ?? Infinity)) {
+        cost.set(key(nx, ny), nc); prev.set(key(nx, ny), [x, y]);
+        queue.push([nc, nx, ny]);
+      }
+    }
+  }
+  const tiles = [];
+  for (const [k, c] of cost) {
+    const x = k % GRID_W, y = Math.floor(k / GRID_W);
+    const occ = unitAt(units, x, y);
+    if (occ && occ.id !== unit.id) continue;
+    const path = [];
+    let cur = [x, y];
+    while (cur) { path.unshift(cur); cur = prev.get(key(cur[0], cur[1])); }
+    tiles.push({ x, y, cost: c, path });
+  }
+  return tiles;
+}
+
+function rangeOf(map, unit, atX = unit.x, atY = unit.y) {
+  const c = CLASSES[unit.cls];
+  let rmax = c.rmax;
+  if (c.rmax > 1 && map.rows[atY][atX] === 'H') rmax += 1; // hill extends ranged
+  return { rmin: c.rmin, rmax };
+}
+
+function targetsFrom(map, units, unit, atX, atY) {
+  const { rmin, rmax } = rangeOf(map, unit, atX, atY);
+  return units.filter(u => {
+    if (u.hp <= 0) return false;
+    const d = Math.abs(u.x - atX) + Math.abs(u.y - atY);
+    if (d < rmin || d > rmax) return false;
+    if (unit.cls === 'cleric') return u.side === unit.side && u.id !== unit.id && u.hp < u.maxHp;
+    return u.side !== unit.side;
+  });
+}
+
+function guardAura(units, defender) {
+  return units.some(u => u.hp > 0 && u.cls === 'knight' && u.side === defender.side
+    && u.id !== defender.id && dist(u, defender) === 1);
+}
+
+function hitChance(map, atk, def, atkX = atk.x, atkY = atk.y) {
+  let hit = BASE_HIT + terrainAt(map, def.x, def.y).hitTaken;
+  if (map.rows[atkY][atkX] === 'H' && CLASSES[atk.cls].rmax > 1) hit += 10;
+  return Math.max(55, Math.min(98, hit));
+}
+
+function critChance(map, atk, atkX = atk.x, atkY = atk.y) {
+  let crit = CRIT_CHANCE;
+  if (atk.cls === 'archer' && map.rows[atkY][atkX] === 'H') crit += 25;
+  return crit;
+}
+
+function rawDamage(map, units, atk, def) {
+  const aura = guardAura(units, def) ? 1 : 0;
+  return Math.max(1, atk.atk - def.def - terrainAt(map, def.x, def.y).def - aura);
+}
+
+// Full preview shown before confirming: damage, hit, crit, counter, splash.
+function previewAttack(map, units, atk, def, atkX = atk.x, atkY = atk.y) {
+  if (atk.cls === 'cleric') {
+    return { heal: Math.min(HEAL_AMOUNT, def.maxHp - def.hp), hit: 100, crit: 0,
+             dmg: 0, counter: null, splash: [], notes: ['Mend: restores HP, never misses.'] };
+  }
+  const dmg = rawDamage(map, units, atk, def);
+  const hit = hitChance(map, atk, def, atkX, atkY);
+  const notes = [];
+  const dt = terrainAt(map, def.x, def.y);
+  if (dt.hitTaken) notes.push(`${dt.name} cover: ${dt.hitTaken}% to hit.`);
+  if (dt.def) notes.push(`${dt.name}: +${dt.def} DEF.`);
+  if (guardAura(units, def)) notes.push('Knight guard aura: -1 damage.');
+  if (map.rows[atkY][atkX] === 'H' && CLASSES[atk.cls].rmax > 1) notes.push('Hill: +10% hit, +1 range.');
+  const splash = [];
+  if (CLASSES[atk.cls].ability === 'Splash') {
+    for (const u of units) {
+      if (u.hp > 0 && u.side !== atk.side && u.id !== def.id && dist(u, def) === 1)
+        splash.push({ unit: u, dmg: Math.max(1, Math.round(rawDamage(map, units, atk, u) * SPLASH_FACTOR)) });
+    }
+    if (splash.length) notes.push(`Splash hits ${splash.map(s => s.unit.name).join(', ')}.`);
+  }
+  if (atk.cls === 'spearman') {
+    const dx = Math.sign(def.x - atkX), dy = Math.sign(def.y - atkY);
+    const behind = (dx === 0 || dy === 0) ? unitAt(units, def.x + dx, def.y + dy) : null;
+    if (behind && behind.side !== atk.side) {
+      splash.push({ unit: behind, dmg: Math.max(1, Math.round(rawDamage(map, units, atk, behind) * SPLASH_FACTOR)) });
+      notes.push(`Pierce hits ${behind.name} behind.`);
+    }
+  }
+  let counter = null;
+  const d = Math.abs(def.x - atkX) + Math.abs(def.y - atkY);
+  const dr = rangeOf(map, def);
+  if (def.cls !== 'cleric' && d >= dr.rmin && d <= dr.rmax) {
+    counter = { dmg: Math.max(1, Math.round(rawDamage(map, units, def, atk) * COUNTER_FACTOR)),
+                hit: hitChance(map, def, atk) };
+  }
+  return { dmg, hit, crit: critChance(map, atk, atkX, atkY), counter, splash, notes, heal: 0 };
+}
+
+function expectedDamage(map, units, atk, def, atkX = atk.x, atkY = atk.y) {
+  const p = previewAttack(map, units, atk, def, atkX, atkY);
+  return p.dmg * (p.hit / 100) * (1 + p.crit / 200);
+}
+
+// Resolve one strike. Returns events for animation/log: hit, crit, dmg, died.
+function resolveStrike(map, units, atk, def, factor = 1, rng = Math.random) {
+  const hit = hitChance(map, atk, def);
+  if (rng() * 100 >= hit) {
+    const why = terrainAt(map, def.x, def.y).name === 'Forest'
+      ? 'lost in the forest cover' : 'dodged at the last moment';
+    return { hit: false, dmg: 0, crit: false, died: false, why };
+  }
+  const crit = rng() * 100 < critChance(map, atk);
+  let dmg = Math.max(1, Math.round(rawDamage(map, units, atk, def) * factor));
+  if (crit) dmg = Math.round(dmg * 1.5);
+  def.hp -= dmg;
+  return { hit: true, dmg, crit, died: def.hp <= 0, why: '' };
+}
+
+function checkEnd(map, units, turn) {
+  const players = units.filter(u => u.side === 0 && u.hp > 0);
+  const enemies = units.filter(u => u.side === 1 && u.hp > 0);
+  if (!players.length) return 'defeat';
+  if (map.objective === 'boss') {
+    if (!enemies.some(u => u.cls === 'warden')) return 'victory';
+  } else if (!enemies.length) return 'victory';
+  if (map.objective === 'survive' && turn > map.turns) return 'victory';
+  return null;
+}
+
+// ---- src/ai.js ----
+// Enemy AI: tile evaluation ported from the Rust model (ai_tile_score),
+// plus readable intent: what each enemy plans to do next turn.
+
+
+
+function aiTileScore(map, units, unit, x, y) {
+  const t = terrainAt(map, x, y);
+  let score = t.def * 2;
+  if (t.name === 'Forest') score += 3;
+  if (t.name === 'Hill' && CLASSES[unit.cls].rmax > 1) score += 4;
+  if (t.name === 'Fort') score += 5;
+  let nearest = 99;
+  for (const e of units) {
+    if (e.hp <= 0 || e.side === unit.side) continue;
+    const d = Math.abs(e.x - x) + Math.abs(e.y - y);
+    nearest = Math.min(nearest, d);
+    const c = CLASSES[unit.cls];
+    if (d >= c.rmin && d <= c.rmax && unit.cls !== 'cleric') {
+      const exp = expectedDamage(map, units, unit, e, x, y);
+      score += exp * 2;
+      if (exp >= e.hp) score += 25; // finishing blow
+      const p = previewAttack(map, units, unit, e, x, y);
+      if (p.counter) score -= p.counter.dmg * (p.counter.hit / 100);
+    }
+    const ec = CLASSES[e.cls];
+    if (d <= ec.mov + ec.rmax && e.cls !== 'cleric')
+      score -= expectedDamage(map, units, e, unit) * 0.12; // focus-fire risk
+  }
+  return score - nearest * 2.2; // advance, or both sides camp (Rust sim)
+}
+
+// Plan one unit's whole action: best tile, then best target from there.
+function planAction(map, units, unit) {
+  const tiles = reachable(map, units, unit);
+  let best = null;
+  for (const tile of tiles) {
+    let score = aiTileScore(map, units, unit, tile.x, tile.y)
+      - (Math.abs(tile.x - unit.x) + Math.abs(tile.y - unit.y)) * 0.1;
+    if (unit.cls === 'cleric') {
+      const wounded = units.some(u => u.side === unit.side && u.hp > 0 && u.hp < u.maxHp
+        && Math.abs(u.x - tile.x) + Math.abs(u.y - tile.y) <= 2);
+      if (wounded) score += 30;
+    }
+    if (!best || score > best.score) best = { score, tile };
+  }
+  const { x, y } = best.tile;
+  let target = null, bestScore = 0;
+  for (const t of targetsFrom(map, units, unit, x, y)) {
+    if (unit.cls === 'cleric') {
+      const score = t.maxHp - t.hp;
+      if (score > bestScore) { bestScore = score; target = t; }
+    } else {
+      const exp = expectedDamage(map, units, unit, t, x, y);
+      const score = exp + (exp >= t.hp ? 25 : 0);
+      if (score > bestScore) { bestScore = score; target = t; }
+    }
+  }
+  return { tile: best.tile, target };
+}
+
+// Intent shown during the player phase: each enemy's planned target.
+function computeIntent(map, units) {
+  return units.filter(u => u.side === 1 && u.hp > 0).map(u => {
+    const plan = planAction(map, units, u);
+    return { unit: u, target: plan.target,
+             text: plan.target ? `${u.name} → ${plan.target.name}` : `${u.name} advances` };
+  });
+}
+
+// ---- src/audio.js (IIFE: avoids ctx collision with main) ----
+const sfx = (() => {
+// Tiny WebAudio feedback sounds, no assets.
+let ctx = null;
+function ac() {
+  if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function tone(freq, dur, type = 'sine', gain = 0.08, slide = 0) {
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), a.currentTime + dur);
+  g.gain.setValueAtTime(gain, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+  o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+}
+return {
+  select: () => tone(660, 0.07, 'triangle', 0.05),
+  move: () => tone(330, 0.09, 'triangle', 0.04, 120),
+  hit: () => { tone(180, 0.16, 'sawtooth', 0.09, -90); },
+  crit: () => { tone(880, 0.2, 'square', 0.07, 440); tone(180, 0.2, 'sawtooth', 0.09, -90); },
+  miss: () => tone(520, 0.14, 'sine', 0.05, -260),
+  heal: () => { tone(523, 0.16, 'sine', 0.06); setTimeout(() => tone(784, 0.2, 'sine', 0.06), 90); },
+  death: () => tone(220, 0.4, 'triangle', 0.09, -160),
+  turn: () => tone(440, 0.12, 'triangle', 0.06, 110),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.28, 'triangle', 0.08), i * 130)),
+  lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone(f, 0.32, 'triangle', 0.08), i * 160)),
+};
+})();
+
+// ---- src/render.js ----
+// Canvas renderer: painterly board, range overlays that never hide the
+// board, unit sprites with HP bars, floating combat text.
+
+
+
+const images = {};
+function loadAssets(done) {
+  const names = ['plain','forest','hill','water','fort','bridge'].map(t => `tile-${t}`);
+  for (const cls of Object.keys(CLASSES)) names.push(`unit-${cls}-p`, `unit-${cls}-e`);
+  let left = names.length;
+  for (const n of names) {
+    const img = new Image();
+    img.onload = img.onerror = () => { if (--left === 0) done(); };
+    img.src = ASSETS[n];
+    images[n] = img;
+  }
+}
+
+function boardGeometry(w, h) {
+  const tile = Math.floor(Math.min(w / GRID_W, h / GRID_H));
+  return { tile, ox: Math.floor((w - tile * GRID_W) / 2), oy: Math.floor((h - tile * GRID_H) / 2) };
+}
+
+function drawScene(ctx, w, h, view) {
+  // dusk backdrop
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#2b3350'); g.addColorStop(0.55, '#4a4360'); g.addColorStop(1, '#6b5570');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const glow = ctx.createRadialGradient(w * 0.72, h * 0.12, 10, w * 0.72, h * 0.12, w * 0.55);
+  glow.addColorStop(0, 'rgba(255,196,110,0.5)'); glow.addColorStop(1, 'rgba(255,196,110,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+
+  const { tile, ox, oy } = boardGeometry(w, h);
+  view.geom = { tile, ox, oy };
+  const { map, units } = view;
+
+  // board frame + tiles
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  ctx.fillStyle = '#241f33';
+  ctx.fillRect(ox - 6, oy - 6, tile * GRID_W + 12, tile * GRID_H + 12);
+  ctx.restore();
+  for (let y = 0; y < GRID_H; y++) for (let x = 0; x < GRID_W; x++) {
+    const img = images[`tile-${terrainAt(map, x, y).tile}`];
+    const px = ox + x * tile, py = oy + y * tile;
+    if (img && img.complete && img.naturalWidth) ctx.drawImage(img, px, py, tile, tile);
+    else { ctx.fillStyle = '#7a9454'; ctx.fillRect(px, py, tile, tile); }
+    if ((x + y) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fillRect(px, py, tile, tile); }
+  }
+  ctx.strokeStyle = 'rgba(20,16,32,0.35)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= GRID_W; x++) { ctx.beginPath(); ctx.moveTo(ox + x * tile, oy); ctx.lineTo(ox + x * tile, oy + GRID_H * tile); ctx.stroke(); }
+  for (let y = 0; y <= GRID_H; y++) { ctx.beginPath(); ctx.moveTo(ox, oy + y * tile); ctx.lineTo(ox + GRID_W * tile, oy + y * tile); ctx.stroke(); }
+
+  // move range (soft blue) then attack range from hovered/selected tile (soft red ring)
+  if (view.moveTiles) {
+    for (const t of view.moveTiles) {
+      ctx.fillStyle = 'rgba(84,160,255,0.34)';
+      ctx.fillRect(ox + t.x * tile + 1, oy + t.y * tile + 1, tile - 2, tile - 2);
+      ctx.strokeStyle = 'rgba(160,205,255,0.8)';
+      ctx.strokeRect(ox + t.x * tile + 1.5, oy + t.y * tile + 1.5, tile - 3, tile - 3);
+    }
+  }
+  if (view.attackTiles) {
+    for (const t of view.attackTiles) {
+      ctx.strokeStyle = 'rgba(255,96,80,0.95)'; ctx.lineWidth = Math.max(2, tile * 0.06);
+      ctx.strokeRect(ox + t.x * tile + 3, oy + t.y * tile + 3, tile - 6, tile - 6);
+      ctx.fillStyle = 'rgba(255,80,60,0.16)';
+      ctx.fillRect(ox + t.x * tile + 1, oy + t.y * tile + 1, tile - 2, tile - 2);
+    }
+    ctx.lineWidth = 1;
+  }
+  if (view.pathTiles && view.pathTiles.length > 1) {
+    ctx.strokeStyle = 'rgba(255,230,160,0.95)'; ctx.lineWidth = Math.max(2, tile * 0.07);
+    ctx.setLineDash([tile * 0.18, tile * 0.12]); ctx.beginPath();
+    view.pathTiles.forEach(([x, y], i) => {
+      const cx = ox + (x + 0.5) * tile, cy = oy + (y + 0.5) * tile;
+      i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy);
+    });
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  if (view.cursor) {
+    ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(ox + view.cursor.x * tile + 2, oy + view.cursor.y * tile + 2, tile - 4, tile - 4);
+    ctx.lineWidth = 1;
+  }
+
+  // intent arrows: enemy -> planned target, dashed ember lines
+  if (view.intent && view.showIntent) {
+    ctx.strokeStyle = 'rgba(255,110,70,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+    for (const it of view.intent) {
+      if (!it.target || it.unit.hp <= 0 || it.target.hp <= 0) continue;
+      ctx.beginPath();
+      ctx.moveTo(ox + (it.unit.px + 0.5) * tile, oy + (it.unit.py + 0.5) * tile);
+      ctx.lineTo(ox + (it.target.px + 0.5) * tile, oy + (it.target.py + 0.5) * tile);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+
+  // units sorted by row for overlap
+  const sorted = [...units].filter(u => u.hp > 0 || u.alpha > 0).sort((a, b) => a.py - b.py);
+  for (const u of sorted) drawUnit(ctx, view, u, tile, ox, oy);
+
+  // floating texts
+  const now = performance.now();
+  view.floaters = view.floaters.filter(f => now - f.t0 < 1150);
+  for (const f of view.floaters) {
+    const t = (now - f.t0) / 1150;
+    ctx.globalAlpha = 1 - t * t;
+    ctx.font = `800 ${Math.max(15, tile * 0.42)}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,14,28,0.85)';
+    const fx = ox + (f.x + 0.5) * tile, fy = oy + f.y * tile - t * tile * 0.8;
+    ctx.strokeText(f.text, fx, fy); ctx.fillStyle = f.color; ctx.fillText(f.text, fx, fy);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawUnit(ctx, view, u, tile, ox, oy) {
+  const cx = ox + (u.px + 0.5) * tile, cy = oy + (u.py + 0.5) * tile;
+  const bob = view.phase === 'player' && u.side === 0 && !u.acted
+    ? Math.sin(performance.now() / 380 + u.id) * tile * 0.02 : 0;
+  ctx.save();
+  ctx.globalAlpha = u.alpha * (u.acted && u.side === 0 && view.phase === 'player' ? 0.55 : 1);
+  // side ring
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + tile * 0.34, tile * 0.34, tile * 0.13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = u.side === 0 ? 'rgba(46,196,182,0.5)' : 'rgba(238,90,60,0.55)';
+  ctx.fill();
+  ctx.strokeStyle = u.side === 0 ? '#7fe8dc' : '#ffb59d'; ctx.lineWidth = 2; ctx.stroke();
+  if (view.selected && view.selected.id === u.id) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + tile * 0.34, tile * 0.42, tile * 0.17, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 3; ctx.stroke();
+  }
+  const img = images[`unit-${u.cls}-${u.side === 0 ? 'p' : 'e'}`];
+  const s = tile * (u.cls === 'warden' ? 1.18 : 1.02);
+  if (img && img.complete && img.naturalWidth)
+    ctx.drawImage(img, cx - s / 2, cy - s / 2 + bob - tile * 0.06, s, s);
+  // HP bar
+  const bw = tile * 0.78, bx = cx - bw / 2, by = oy + u.py * tile + tile * 0.9;
+  ctx.fillStyle = 'rgba(16,12,24,0.78)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
+  const frac = Math.max(0, u.hp / u.maxHp);
+  ctx.fillStyle = frac > 0.5 ? '#5fd06a' : frac > 0.25 ? '#f2c14e' : '#ef5b4d';
+  ctx.fillRect(bx, by, bw * frac, 5);
+  ctx.font = `700 ${Math.max(10, tile * 0.24)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(16,12,24,0.9)';
+  const label = `${u.name} ${Math.max(0, u.hp)}`;
+  ctx.strokeText(label, cx, oy + u.py * tile + tile * 0.2);
+  ctx.fillStyle = u.side === 0 ? '#d8fff8' : '#ffd9cc';
+  ctx.fillText(label, cx, oy + u.py * tile + tile * 0.2);
+  ctx.restore();
+}
+
+// ---- src/main.js ----
+// Lanternfall Tactics main: campaign flow, input, phases, animations.
+// Responsive: fixed full-viewport layout, canvas sized from the stage rect
+// and visualViewport, so phones never get a half-empty screen.
+
+
+
+
+
+
+const $ = id => document.getElementById(id);
+const canvas = $('board'), ctx = canvas.getContext('2d');
+
+const view = { map: MAPS[0], units: [], phase: 'title', selected: null,
+               moveTiles: null, attackTiles: null, pathTiles: null,
+               intent: [], showIntent: true, floaters: [], cursor: null, geom: null };
+let mapIndex = 0, turn = 1, party = [], busy = false;
+let pendingMove = null;   // {unit, fromX, fromY, tile} after moving, before acting
+let pendingAttack = null; // {unit, target}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- responsive canvas ----------
+function resize() {
+  const stage = $('stage').getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.max(50, Math.floor(stage.width * dpr));
+  canvas.height = Math.max(50, Math.floor(stage.height * dpr));
+  canvas.dataset.w = stage.width; canvas.dataset.h = stage.height;
+}
+window.addEventListener('resize', resize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+function frame() {
+  const w = Number(canvas.dataset.w || 800), h = Number(canvas.dataset.h || 600);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawScene(ctx, w, h, view);
+  requestAnimationFrame(frame);
+}
+
+// ---------- campaign setup ----------
+function freshParty() {
+  party = PARTY.map(cls => makeUnit(cls, 0, 0, 0, PARTY_NAMES[cls]));
+}
+function startMap(i) {
+  mapIndex = i;
+  const map = MAPS[i];
+  view.map = map; turn = 1;
+  party.forEach((u, k) => {
+    const [x, y] = map.playerAt[k];
+    u.x = u.px = x; u.y = u.py = y; u.acted = false; u.movedAgain = false; u.alpha = 1;
+    if (u.hp <= 0) u.hp = Math.ceil(u.maxHp / 2); // fallen return at half
+  });
+  const enemies = map.enemies.map(([cls, x, y]) => makeUnit(cls, 1, x, y));
+  view.units = [...party, ...enemies];
+  view.phase = 'player'; view.selected = null; view.moveTiles = null; view.attackTiles = null;
+  pendingMove = null; pendingAttack = null;
+  $('log').innerHTML = '';
+  log(`<b>${map.name}</b> — ${map.intro}`);
+  log(`Objective: ${map.objectiveText}.`);
+  refreshIntent(); refreshPanel(); banner(`Turn 1 · Your phase`);
+}
+function refreshIntent() {
+  view.intent = computeIntent(view.map, view.units);
+  $('intentlist').innerHTML = view.intent.map(i => `⚠ ${i.text}`).join('<br>') || 'No enemies left.';
+}
+function log(html) {
+  const d = document.createElement('div'); d.innerHTML = html;
+  $('log').prepend(d);
+}
+let bannerTimer = 0;
+function banner(text) {
+  const b = $('banner'); b.textContent = text; b.style.opacity = 1;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.style.opacity = 0, 1500);
+}
+
+// ---------- panel ----------
+function refreshPanel() {
+  const map = view.map;
+  const survive = map.objective === 'survive' ? ` · survive to turn ${map.turns}` : '';
+  $('mapline').innerHTML = `<b>${map.name}</b> · Turn ${turn}${survive} · ${map.objectiveText}`;
+  $('endturn').disabled = view.phase !== 'player' || busy;
+  const order = [...view.units].sort((a, b) => a.side - b.side || a.id - b.id);
+  $('turnorder').innerHTML = order.map(u =>
+    `<span class="chip ${u.side === 0 ? 'p' : 'e'} ${u.hp <= 0 ? 'dead' : u.acted && u.side === 0 ? 'done' : ''}">${u.side === 0 ? '●' : '◆'} ${u.name} ${Math.max(0, u.hp)}♥</span>`).join('');
+  const u = view.selected;
+  if (u) {
+    const c = CLASSES[u.cls], t = terrainAt(map, u.x, u.y);
+    $('u-name').textContent = `${u.name} · ${c.name}${u.kills ? ' ' + '★'.repeat(Math.min(3, u.kills)) : ''}`;
+    $('u-stats').innerHTML =
+      `HP ${Math.max(0, u.hp)}/${u.maxHp} · ATK ${u.atk} · DEF ${u.def} · MOV ${u.mov} · Range ${c.rmin}–${c.rmax}<br>` +
+      `<b>${c.ability}:</b> ${c.desc}<br>On <b>${t.name}</b>: ${t.note}` +
+      (u.side === 0 && !u.acted && view.phase === 'player' ? '<br>Tap a blue tile to move, red ring to attack.' : '');
+  }
+  $('actions').style.display = pendingMove ? 'flex' : 'none';
+}
+
+// ---------- selection and movement ----------
+function select(unit) {
+  view.selected = unit; pendingAttack = null; $('preview').style.display = 'none';
+  if (unit && unit.side === 0 && !unit.acted && view.phase === 'player' && !pendingMove) {
+    view.moveTiles = reachable(view.map, view.units, unit);
+    const targets = new Set();
+    for (const tile of view.moveTiles)
+      for (const t of targetsFrom(view.map, view.units, unit, tile.x, tile.y))
+        targets.add(`${t.x},${t.y}`);
+    view.attackTiles = [...targets].map(s => { const [x, y] = s.split(',').map(Number); return { x, y }; });
+  } else if (pendingMove && unit && unit.id === pendingMove.unit.id) {
+    view.moveTiles = null;
+    view.attackTiles = targetsFrom(view.map, view.units, unit, unit.x, unit.y)
+      .map(t => ({ x: t.x, y: t.y }));
+  } else { view.moveTiles = null; view.attackTiles = null; }
+  refreshPanel();
+}
+
+async function animateMove(unit, path) {
+  busy = true;
+  for (let i = 1; i < path.length; i++) {
+    const [x0, y0] = path[i - 1], [x1, y1] = path[i];
+    const t0 = performance.now();
+    await new Promise(res => {
+      const step = now => {
+        const t = Math.min(1, (now - t0) / 130);
+        unit.px = x0 + (x1 - x0) * t; unit.py = y0 + (y1 - y0) * t;
+        t < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  unit.x = unit.px = path[path.length - 1][0];
+  unit.y = unit.py = path[path.length - 1][1];
+  busy = false;
+}
+
+function floater(unit, text, color) {
+  view.floaters.push({ x: unit.px, y: unit.py, text, color, t0: performance.now() });
+}
+
+async function animateStrike(atk, def, factor = 1) {
+  const ox = atk.px, oy = atk.py;
+  const dx = Math.sign(def.x - atk.x) * 0.32, dy = Math.sign(def.y - atk.y) * 0.32;
+  const t0 = performance.now();
+  await new Promise(res => {
+    const step = now => {
+      const t = Math.min(1, (now - t0) / 260);
+      const k = Math.sin(t * Math.PI);
+      atk.px = ox + dx * k; atk.py = oy + dy * k;
+      t < 1 ? requestAnimationFrame(step) : res();
+    };
+    requestAnimationFrame(step);
+  });
+  atk.px = ox; atk.py = oy;
+  const r = resolveStrike(view.map, view.units, atk, def, factor);
+  if (!r.hit) { floater(def, 'MISS', '#cfd6ff'); sfx.miss(); log(`${atk.name} missed ${def.name} — ${r.why}.`); }
+  else {
+    floater(def, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? '#ffd24e' : '#ff9d7a');
+    r.crit ? sfx.crit() : sfx.hit();
+    log(`${atk.name} hits ${def.name} for <b>${r.dmg}</b>${r.crit ? ' (crit!)' : ''}.`);
+    if (r.died) {
+      atk.kills++; floater(def, 'FALLEN', '#ffffff'); sfx.death();
+      log(`<b>${def.name} falls.</b>`);
+      const t1 = performance.now();
+      await new Promise(res => {
+        const fade = now => {
+          def.alpha = Math.max(0, 1 - (now - t1) / 450);
+          def.alpha > 0 ? requestAnimationFrame(fade) : res();
+        };
+        requestAnimationFrame(fade);
+      });
+    }
+  }
+  refreshPanel();
+  return r;
+}
+
+// Full attack: strike, splash/pierce, counter.
+async function doAttack(atk, def) {
+  busy = true;
+  $('preview').style.display = 'none';
+  if (atk.cls === 'cleric') {
+    const healed = Math.min(10, def.maxHp - def.hp);
+    def.hp += healed; floater(def, `+${healed} HP`, '#8df0a0'); sfx.heal();
+    log(`${atk.name} mends ${def.name} for <b>${healed}</b>.`);
+    await sleep(420);
+  } else {
+    const preview = previewAttack(view.map, view.units, atk, def);
+    const r = await animateStrike(atk, def);
+    if (r.hit) for (const s of preview.splash)
+      if (s.unit.hp > 0) await animateStrike(atk, s.unit, 0.5);
+    if (def.hp > 0 && preview.counter && atk.hp > 0) {
+      await sleep(160);
+      log(`${def.name} counters.`);
+      await animateStrike(def, atk, 0.5);
+    }
+  }
+  busy = false;
+  await finishAction(atk);
+}
+
+async function finishAction(unit) {
+  pendingMove = null; pendingAttack = null;
+  view.moveTiles = null; view.attackTiles = null; view.pathTiles = null;
+  if (unit.cls === 'scout' && unit.side === 0 && unit.hp > 0 && !unit.movedAgain
+      && view.phase === 'player') {
+    unit.movedAgain = true;
+    log(`${unit.name} is swift: move again, then Wait.`);
+    pendingMove = { unit, fromX: unit.x, fromY: unit.y, scout: true };
+    view.selected = unit;
+    view.moveTiles = reachable(view.map, view.units, unit);
+    view.attackTiles = null;
+    refreshPanel();
+    return;
+  }
+  unit.acted = true;
+  view.selected = null;
+  refreshIntent(); refreshPanel();
+  if (await checkBattleEnd()) return;
+  if (view.phase === 'player' && party.every(u => u.hp <= 0 || u.acted)) {
+    log('All units acted. Enemy phase.');
+    await sleep(500);
+    enemyPhase();
+  }
+}
+
+async function checkBattleEnd() {
+  const end = checkEnd(view.map, view.units, turn);
+  if (!end) return false;
+  view.phase = 'over';
+  if (end === 'victory') {
+    sfx.win();
+    const last = mapIndex === MAPS.length - 1;
+    showPopup(last ? '🏆 The lanterns burn again!' : `🎉 ${view.map.name} cleared!`,
+      last ? `Campaign complete in ${turn} turns on the final map. The vale is lit, and the Warden's gate stands open.`
+           : 'Choose a party upgrade. Wounded units keep their wounds; fallen return at half HP.',
+      last ? null : pickUpgrades());
+  } else {
+    sfx.lose();
+    showPopup('💀 The lanterns go dark',
+      'Your party has fallen. Reposition, use forest cover, and watch the enemy intent.',
+      null, 'Retry this map');
+  }
+  refreshPanel();
+  return true;
+}
+
+function pickUpgrades() {
+  const pool = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
+  return pool;
+}
+function applyUpgrade(up) {
+  for (const u of party) {
+    if (up.id === 'hp') { u.maxHp += 4; u.hp += 4; }
+    if (up.id === 'atk') u.atk += 1;
+    if (up.id === 'def') u.def += 1;
+    if (up.id === 'mov') u.mov += 1;
+    if (up.id === 'heal') u.hp = u.maxHp;
+  }
+  log(`Upgrade: <b>${up.name}</b>.`);
+}
+
+let popupMode = null;
+function showPopup(title, text, upgrades, btnText) {
+  $('pop-title').textContent = title;
+  $('pop-text').textContent = text;
+  const box = $('pop-upgrades'); box.innerHTML = '';
+  $('pop-btn').style.display = upgrades ? 'none' : '';
+  $('pop-btn').textContent = btnText || 'Tap to continue';
+  popupMode = upgrades ? 'upgrade' : (title.includes('dark') ? 'retry' : 'done');
+  if (upgrades) for (const up of upgrades) {
+    const b = document.createElement('button');
+    b.className = 'upgrade';
+    b.innerHTML = `${up.name}<small>${up.desc}</small>`;
+    b.onclick = () => { applyUpgrade(up); $('popup').style.display = 'none'; startMap(mapIndex + 1); };
+    box.appendChild(b);
+  }
+  $('popup').style.display = 'flex';
+}
+$('pop-btn').onclick = () => {
+  $('popup').style.display = 'none';
+  if (popupMode === 'retry') { party.forEach(u => u.hp = Math.max(u.hp, Math.ceil(u.maxHp / 2))); startMap(mapIndex); }
+  else { freshParty(); startMap(0); }
+};
+
+// ---------- enemy phase ----------
+async function enemyPhase() {
+  if (view.phase !== 'player') return;
+  view.phase = 'enemy'; view.selected = null; view.moveTiles = null; view.attackTiles = null;
+  banner(`Turn ${turn} · Enemy phase`); sfx.turn(); refreshPanel();
+  await sleep(650);
+  for (const unit of view.units.filter(u => u.side === 1)) {
+    if (unit.hp <= 0 || view.phase !== 'enemy') continue;
+    const plan = planAction(view.map, view.units, unit);
+    if (plan.tile.x !== unit.x || plan.tile.y !== unit.y) {
+      sfx.move();
+      await animateMove(unit, plan.tile.path);
+    }
+    if (plan.target && plan.target.hp > 0) await doAttack(unit, plan.target);
+    else unit.acted = true;
+    if (view.map.rows[unit.y][unit.x] === 'T' && unit.hp > 0)
+      unit.hp = Math.min(unit.maxHp, unit.hp + 4);
+    if (await checkBattleEnd()) return;
+    await sleep(240);
+  }
+  turn++;
+  party.forEach(u => { u.acted = false; u.movedAgain = false; });
+  view.units.filter(u => u.side === 1).forEach(u => u.acted = false);
+  for (const u of party)
+    if (u.hp > 0 && view.map.rows[u.y][u.x] === 'T') {
+      u.hp = Math.min(u.maxHp, u.hp + 4); floater(u, '+4 fort', '#8df0a0');
+    }
+  view.phase = 'player';
+  banner(`Turn ${turn} · Your phase`); sfx.turn();
+  refreshIntent(); refreshPanel();
+  await checkBattleEnd();
+}
+
+// ---------- input ----------
+function tileFromEvent(e) {
+  const rect = canvas.getBoundingClientRect();
+  const w = Number(canvas.dataset.w), h = Number(canvas.dataset.h);
+  const { tile, ox, oy } = boardGeometry(w, h);
+  const x = Math.floor((e.clientX - rect.left - ox) / tile);
+  const y = Math.floor((e.clientY - rect.top - oy) / tile);
+  return (x >= 0 && y >= 0 && x < GRID_W && y < GRID_H) ? { x, y } : null;
+}
+
+async function onTap(tile) {
+  if (!tile || busy || view.phase !== 'player') return;
+  view.cursor = tile;
+  const clicked = unitAt(view.units, tile.x, tile.y);
+  // confirming a target from preview state is via button; tapping target again confirms
+  if (pendingAttack && clicked && clicked.id === pendingAttack.target.id) {
+    const { unit, target } = pendingAttack; pendingAttack = null;
+    await doAttack(unit, target); return;
+  }
+  if (pendingMove) {
+    const unit = pendingMove.unit;
+    if (!pendingMove.scout && clicked && targetsFrom(view.map, view.units, unit, unit.x, unit.y).some(t => t.id === clicked.id)) {
+      showPreview(unit, clicked); return;
+    }
+    if (pendingMove.scout && view.moveTiles?.some(t => t.x === tile.x && t.y === tile.y) && !clicked) {
+      const dest = view.moveTiles.find(t => t.x === tile.x && t.y === tile.y);
+      view.moveTiles = null; sfx.move();
+      await animateMove(unit, dest.path);
+      refreshPanel(); return;
+    }
+    if (clicked && clicked.side === 0 && clicked.id !== unit.id) { select(clicked); return; }
+    return;
+  }
+  if (clicked && clicked.side === 0 && !clicked.acted) { sfx.select(); select(clicked); return; }
+  const sel = view.selected;
+  if (sel && sel.side === 0 && !sel.acted && view.moveTiles) {
+    // attack without moving if already in range
+    if (clicked && targetsFrom(view.map, view.units, sel, sel.x, sel.y).some(t => t.id === clicked.id)) {
+      pendingMove = { unit: sel, fromX: sel.x, fromY: sel.y };
+      showPreview(sel, clicked); return;
+    }
+    const dest = view.moveTiles.find(t => t.x === tile.x && t.y === tile.y);
+    if (dest && !clicked) {
+      view.pathTiles = dest.path; sfx.move();
+      const fromX = sel.x, fromY = sel.y;
+      view.moveTiles = null; view.attackTiles = null;
+      await animateMove(sel, dest.path);
+      view.pathTiles = null;
+      pendingMove = { unit: sel, fromX, fromY };
+      select(sel);
+      const targets = targetsFrom(view.map, view.units, sel, sel.x, sel.y);
+      log(targets.length ? `${sel.name}: tap a red-ringed target, or Wait.`
+                         : `${sel.name}: no target in range. Wait to end its turn.`);
+      refreshPanel();
+      return;
+    }
+  }
+  if (clicked) select(clicked);
+  else select(null);
+}
+
+function showPreview(unit, target) {
+  pendingAttack = { unit, target };
+  const p = previewAttack(view.map, view.units, unit, target);
+  $('preview').style.display = 'block';
+  if (p.heal) {
+    $('pv-vs').textContent = `${unit.name} mends ${target.name}`;
+    $('pv-nums').innerHTML = `Heal <b>+${p.heal} HP</b> · 100%`;
+    $('confirm').textContent = '✚ Confirm heal';
+  } else {
+    $('pv-vs').textContent = `${unit.name} ⚔ ${target.name} (${target.hp} HP)`;
+    $('pv-nums').innerHTML =
+      `Damage <b>${p.dmg}</b>${p.dmg >= target.hp ? ' — <b>lethal!</b>' : ''} · Hit <b>${p.hit}%</b> · Crit ${p.crit}%` +
+      (p.counter ? `<br>Counter: <b>${p.counter.dmg}</b> dmg · ${p.counter.hit}% hit` : '<br>No counter.');
+    $('confirm').textContent = '⚔ Confirm attack';
+  }
+  $('pv-notes').innerHTML = p.notes.join('<br>');
+  sfx.select();
+  refreshPanel();
+}
+
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(tileFromEvent(e)); });
+$('confirm').onclick = async () => {
+  if (!pendingAttack || busy) return;
+  const { unit, target } = pendingAttack; pendingAttack = null;
+  await doAttack(unit, target);
+};
+$('cancel').onclick = () => { pendingAttack = null; $('preview').style.display = 'none'; };
+$('waitbtn').onclick = async () => {
+  if (!pendingMove || busy) return;
+  const unit = pendingMove.unit;
+  log(`${unit.name} waits.`);
+  await finishAction(unit);
+};
+$('undobtn').onclick = async () => {
+  if (!pendingMove || busy) return;
+  const { unit, fromX, fromY } = pendingMove;
+  pendingMove = null;
+  await animateMove(unit, [[unit.x, unit.y], [fromX, fromY]]);
+  unit.movedAgain = false;
+  select(unit); refreshPanel();
+};
+$('endturn').onclick = () => { if (view.phase === 'player' && !busy && !pendingMove) enemyPhase(); };
+$('guidebtn').onclick = () => $('guide').style.display = 'flex';
+$('guideclose').onclick = () => $('guide').style.display = 'none';
+$('startbtn').onclick = () => { $('title').style.display = 'none'; freshParty(); startMap(0); };
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'g' || e.key === 'G') { $('guide').style.display = $('guide').style.display === 'flex' ? 'none' : 'flex'; return; }
+  if (e.key === 'Escape') { $('guide').style.display = 'none'; $('cancel').click(); return; }
+  if (e.key === 'e' || e.key === 'E') { $('endturn').click(); return; }
+  view.cursor = view.cursor || { x: 1, y: 4 };
+  const c = view.cursor;
+  if (e.key === 'ArrowLeft') c.x = Math.max(0, c.x - 1);
+  else if (e.key === 'ArrowRight') c.x = Math.min(GRID_W - 1, c.x + 1);
+  else if (e.key === 'ArrowUp') c.y = Math.max(0, c.y - 1);
+  else if (e.key === 'ArrowDown') c.y = Math.min(GRID_H - 1, c.y + 1);
+  else if (e.key === 'Enter') {
+    if (pendingAttack) $('confirm').click();
+    else onTap({ ...c });
+  } else return;
+  e.preventDefault();
+});
+
+// ---------- staged screenshots (?shot=battle|preview|enemy|victory) ----------
+function stageShot(kind) {
+  $('title').style.display = 'none';
+  freshParty(); startMap(kind === 'victory' ? 3 : 1);
+  turn = 3; refreshPanel();
+  if (kind === 'battle') {
+    // mid-battle: some damage, knight selected with move + attack overlays
+    view.units.find(u => u.cls === 'brute').hp = 22;
+    view.units.find(u => u.cls === 'archer' && u.side === 0).hp = 14;
+    const scout = party.find(u => u.cls === 'scout');
+    scout.x = scout.px = 4; scout.y = scout.py = 4;
+    const place = (cls, x, y) => { const u = view.units.find(u => u.cls === cls && u.side === 1); u.x = u.px = x; u.y = u.py = y; };
+    place('knight', 6, 3); place('brute', 7, 4); place('scout', 7, 5); place('hexer', 8, 6);
+    refreshIntent();
+    select(scout);
+    banner('Turn 3 · Your phase');
+  } else if (kind === 'preview') {
+    const archer = party.find(u => u.cls === 'archer');
+    archer.x = archer.px = 3; archer.y = archer.py = 1; // on hill row area
+    view.map.rows = view.map.rows; // keep map
+    const hexer = view.units.find(u => u.cls === 'hexer');
+    hexer.x = hexer.px = 6; hexer.y = hexer.py = 3;
+    const pyro = party.find(u => u.cls === 'pyromancer');
+    pyro.x = pyro.px = 5; pyro.y = pyro.py = 3;
+    select(pyro);
+    pendingMove = { unit: pyro, fromX: pyro.x, fromY: pyro.y };
+    select(pyro);
+    showPreview(pyro, hexer);
+    banner('Damage preview');
+  } else if (kind === 'enemy') {
+    view.phase = 'enemy';
+    party.find(u => u.cls === 'knight').hp = 18;
+    view.units.find(u => u.cls === 'brute').hp = 15;
+    banner('Turn 3 · Enemy phase');
+    log('Brute hits Bram for <b>7</b>.');
+    log('Hexer missed Wren — lost in the forest cover.');
+    refreshPanel();
+  } else if (kind === 'victory') {
+    view.units.find(u => u.cls === 'warden').hp = 9;
+    party.forEach(u => u.hp = Math.max(8, u.hp - 6));
+    select(party.find(u => u.cls === 'scout'));
+    banner('Defeat the Warden!');
+    showPopup('🎉 Map cleared!', 'Choose a party upgrade to continue the campaign.', pickUpgrades());
+  }
+}
+
+// ---------- boot ----------
+resize();
+loadAssets(() => {});
+freshParty(); startMap(0);
+view.phase = 'title';
+$('title').style.display = 'flex';
+const shot = new URLSearchParams(location.search).get('shot');
+if (shot) stageShot(shot);
+requestAnimationFrame(frame);
+setTimeout(resize, 60);
+</script>
+</body>
+</html>
