@@ -17,27 +17,17 @@
     overflow:hidden;
   }
   #wrap{position:fixed; inset:0; display:flex; flex-direction:column}
-  header{
-    display:flex; align-items:center; gap:14px; padding:10px 16px 6px;
-    flex-wrap:wrap;
-  }
-  h1{
-    font-family:Georgia,"Times New Roman",serif; font-size:26px; margin:0;
-    font-weight:700; letter-spacing:.2px;
-  }
+  header{display:flex; align-items:center; gap:14px; padding:10px 16px 6px; flex-wrap:wrap}
+  h1{font-family:Georgia,"Times New Roman",serif; font-size:26px; margin:0; font-weight:700; letter-spacing:.2px}
   h1 .stamp{color:var(--accent)}
   #levelName{font-family:Georgia,serif; font-style:italic; color:var(--ink-soft); font-size:16px}
   #hud{margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
-  .chip{
-    background:var(--panel); border:1.5px solid var(--line); border-radius:999px;
-    padding:5px 12px; font-size:14px; font-weight:600; min-width:64px; text-align:center;
-  }
+  .chip{background:var(--panel); border:1.5px solid var(--line); border-radius:999px;
+    padding:5px 12px; font-size:14px; font-weight:600; min-width:64px; text-align:center}
   .chip b{color:var(--accent)}
-  button{
-    font:inherit; font-weight:600; cursor:pointer; color:var(--ink);
+  button{font:inherit; font-weight:600; cursor:pointer; color:var(--ink);
     background:var(--panel); border:1.5px solid var(--ink); border-radius:999px;
-    padding:7px 14px; min-height:38px;
-  }
+    padding:7px 14px; min-height:38px}
   button:hover{background:var(--mustard)}
   button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
   button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
@@ -45,32 +35,34 @@
   button:disabled{opacity:.45; cursor:default}
   #stage{flex:1; position:relative; min-height:0}
   canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation}
-  footer{
-    display:flex; gap:8px; align-items:center; padding:6px 16px 12px; flex-wrap:wrap;
-  }
+  footer{display:flex; gap:8px; align-items:center; padding:6px 16px 12px; flex-wrap:wrap}
   #levels{display:flex; gap:6px; flex-wrap:wrap}
-  #levels button{padding:5px 11px; min-height:34px; font-size:13px}
+  #levels button{padding:5px 11px; min-height:34px; font-size:13px; text-align:left}
+  #levels button .tag{color:var(--ink-soft); font-weight:500; font-size:11px; display:block; line-height:1.15}
   #levels button.done{background:var(--sky); border-color:var(--sky); color:#fff}
+  #levels button.done .tag{color:#eaf4f2}
   #levels button.now{border-color:var(--accent); color:var(--accent)}
   #msg{margin-left:auto; color:var(--ink-soft); font-size:14px; min-height:20px}
-  .overlay{
-    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
-    background:rgba(23,63,53,.45); z-index:5; padding:16px;
-  }
+  .overlay{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(23,63,53,.45); z-index:5; padding:16px}
   .overlay.show{display:flex}
-  .card{
-    background:var(--panel); border:2px solid var(--ink); border-radius:14px;
-    max-width:440px; width:100%; padding:22px 24px; box-shadow:6px 6px 0 rgba(23,63,53,.35);
-  }
+  .card{background:var(--panel); border:2px solid var(--ink); border-radius:14px;
+    max-width:440px; width:100%; padding:22px 24px; box-shadow:6px 6px 0 rgba(23,63,53,.35)}
   .card h2{font-family:Georgia,serif; margin:0 0 8px; font-size:24px}
   .card p{margin:6px 0; line-height:1.45; color:var(--ink-soft)}
   .card .row{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
   .card ul{margin:8px 0; padding-left:20px; line-height:1.55; color:var(--ink-soft)}
+  .stars{font-size:26px; letter-spacing:4px; color:var(--mustard); margin:2px 0}
   @media (max-width:640px){
     h1{font-size:20px} #levelName{font-size:13px}
     .chip{font-size:12px; min-width:52px; padding:4px 8px}
     button{padding:6px 10px; font-size:13px}
     #msg{display:none}
+    header{gap:8px; padding:8px 10px 4px}
+    footer{padding:4px 10px 10px}
+    #levels{flex-wrap:nowrap; overflow-x:auto; max-width:100%; padding-bottom:4px}
+    #levels button{font-size:12px; padding:6px 10px; white-space:nowrap; min-height:40px}
+    #levels button .tag{display:none}
   }
 </style>
 </head>
@@ -80,10 +72,10 @@
     <h1>Twin <span class="stamp">Postcards</span></h1>
     <span id="levelName"></span>
     <div id="hud">
-      <span class="chip" id="foundChip">Found <b>0/5</b></span>
+      <span class="chip" id="foundChip">Found <b>0/4</b></span>
       <span class="chip" id="timeChip">0:00</span>
       <span class="chip" id="scoreChip">Score 0</span>
-      <button id="hintBtn" type="button">Hint (3)</button>
+      <button id="hintBtn" type="button">Hint (4)</button>
       <button id="pauseBtn" type="button">Pause</button>
       <button id="soundBtn" type="button">Sound on</button>
       <button id="guideBtn" type="button">How to play</button>
@@ -94,12 +86,13 @@
     <div class="overlay" id="guideOv">
       <div class="card">
         <h2>How to play</h2>
-        <p>Two postcards of the same place. A few details changed between them.</p>
+        <p>Eight postcards, eight places. Each pair hides a few changed details,
+        and every postcard is busier and sneakier than the one before.</p>
         <ul>
           <li>Tap or click a difference on either postcard.</li>
           <li>Wrong taps cost 25 points and break your streak.</li>
-          <li>Hints are limited. Press H for a hint, P to pause.</li>
-          <li>Find them all before the postcards fade into memory.</li>
+          <li>Hints are limited. Press H for a hint, P to pause, 1-8 for a level.</li>
+          <li>Beat the par time with few mistakes to earn three stars.</li>
         </ul>
         <div class="row"><button class="primary" id="guideClose" type="button">Start looking</button></div>
       </div>
@@ -107,6 +100,7 @@
     <div class="overlay" id="resultOv">
       <div class="card">
         <h2 id="resultTitle">Postcard complete</h2>
+        <div class="stars" id="resultStars"></div>
         <p id="resultBody"></p>
         <div class="row">
           <button class="primary" id="nextBtn" type="button">Next postcard</button>
@@ -130,17 +124,17 @@
 <script>
 "use strict";
 // Twin Postcards: procedural vector spot the difference.
-// Scenes are data. Each element is drawn by one small painter, and a
-// difference is a single mutation of one element, so hit areas are exact.
+// Eight scenes, each its own place, palette and composition, from a sparse
+// easy beach to a dense festival finale. Scenes are data: each element is
+// drawn by one small painter, and a difference is one mutation of one
+// element, so hit areas are exact. Later levels mutate more quietly:
+// shade shifts instead of new colors, small moves, slight resizes.
 
 const PANEL_W = 640, PANEL_H = 480;
-const HIT_R = 36;
-const HINTS_PER_LEVEL = 3;
 const MISS_PENALTY = 25;
 const FIND_POINTS = 100;
 const PALETTE = ["#e4572e", "#e9b44c", "#2a9d8f", "#457b9d", "#e76f9b", "#6a994e", "#f4f1de", "#264653"];
 
-// Seeded rng so every run of a level is the same postcard pair.
 function makeRng(seed) {
   let s = seed >>> 0 || 1;
   return function () {
@@ -149,9 +143,15 @@ function makeRng(seed) {
   };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeBack = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-
+// Shade shift for subtle recolors: mix a hex color toward black or white.
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = v => Math.round(clamp(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt, 0, 255));
+  return "rgb(" + mix(n >> 16) + "," + mix((n >> 8) & 255) + "," + mix(n & 255) + ")";
+}
 // Element painters. Each draws around (0,0) at scale s, color c, flip f.
 const PAINTERS = {
   sun(g, s, c) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 26 * s, 0, 7); g.fill();
@@ -159,17 +159,93 @@ const PAINTERS = {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
       g.beginPath(); g.moveTo(Math.cos(a) * 33 * s, Math.sin(a) * 33 * s);
       g.lineTo(Math.cos(a) * 44 * s, Math.sin(a) * 44 * s); g.stroke(); } },
+  moon(g, s, c) { g.fillStyle = c; g.beginPath();
+    g.arc(0, 0, 24 * s, Math.PI * 0.32, Math.PI * 1.68);
+    g.quadraticCurveTo(14 * s, 0, Math.cos(Math.PI * 0.32) * 24 * s, Math.sin(Math.PI * 0.32) * 24 * s);
+    g.closePath(); g.fill(); },
   cloud(g, s, c) { g.fillStyle = c;
     [[0, 0, 26], [-24, 6, 18], [24, 6, 20], [0, 10, 22]].forEach(([x, y, r]) => {
       g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fill(); }); },
   bird(g, s, c, f) { g.strokeStyle = c; g.lineWidth = 3.5 * s; g.lineCap = "round";
     g.beginPath(); g.arc(-11 * s * f, 0, 11 * s, Math.PI * 1.15, Math.PI * 1.95); g.stroke();
     g.beginPath(); g.arc(11 * s * f, 0, 11 * s, Math.PI * 1.05, Math.PI * 1.85); g.stroke(); },
+  palm(g, s, c, f) { g.strokeStyle = "#8a5a44"; g.lineWidth = 7 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 44 * s); g.quadraticCurveTo(6 * s * f, 0, 16 * s * f, -34 * s); g.stroke();
+    g.strokeStyle = c; g.lineWidth = 5 * s;
+    for (let i = 0; i < 6; i++) { const a = Math.PI * (0.08 + i * 0.17);
+      g.beginPath(); g.moveTo(16 * s * f, -34 * s);
+      g.quadraticCurveTo((16 + Math.cos(a) * 34) * s * f, (-34 - Math.sin(a) * 26) * s,
+        (16 + Math.cos(a) * 52) * s * f, (-34 - Math.sin(a) * 26 + 18) * s); g.stroke(); }
+    g.fillStyle = "#7f5539"; g.beginPath(); g.arc(12 * s * f, -28 * s, 6 * s, 0, 7); g.fill(); },
+  umbrella(g, s, c, f) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 38 * s, Math.PI, 0); g.closePath(); g.fill();
+    g.fillStyle = "rgba(244,241,222,.65)"; g.beginPath(); g.arc(0, 0, 38 * s, Math.PI * 1.33, Math.PI * 1.66);
+    g.lineTo(0, 0); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 40 * s); g.stroke(); },
+  shell(g, s, c) { g.fillStyle = c; g.beginPath(); g.arc(0, 4 * s, 17 * s, Math.PI, 0); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(38,70,83,.45)"; g.lineWidth = 2.5 * s;
+    for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(0, 6 * s);
+      g.lineTo(i * 8 * s, -11 * s); g.stroke(); } },
+  crab(g, s, c, f) { g.fillStyle = c;
+    g.beginPath(); g.ellipse(0, 4 * s, 20 * s, 13 * s, 0, 0, 7); g.fill();
+    [[-26, -10], [26, -10]].forEach(([x, y]) => { g.beginPath(); g.arc(x * s, y * s, 9 * s, 0, 7); g.fill(); });
+    g.strokeStyle = c; g.lineWidth = 4 * s; g.lineCap = "round";
+    [-1, 1].forEach(d => { for (let i = 0; i < 3; i++) { g.beginPath();
+      g.moveTo(d * 16 * s, (6 + i * 5) * s); g.lineTo(d * 30 * s, (14 + i * 6) * s); g.stroke(); } });
+    g.fillStyle = "#173f35";
+    [-6, 6].forEach(x => { g.beginPath(); g.arc(x * s, -6 * s, 2.6 * s, 0, 7); g.fill(); }); },
+  bucket(g, s, c) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-17 * s, -14 * s); g.lineTo(17 * s, -14 * s); g.lineTo(12 * s, 20 * s);
+    g.lineTo(-12 * s, 20 * s); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 3 * s;
+    g.beginPath(); g.arc(0, -14 * s, 17 * s, Math.PI, 0); g.stroke();
+    g.fillStyle = "#f4e3b2"; g.beginPath(); g.arc(0, -14 * s, 13 * s, Math.PI, 0); g.fill(); },
+  boat(g, s, c, f) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-40 * s * f, 8 * s); g.lineTo(40 * s * f, 8 * s); g.lineTo(27 * s * f, 29 * s);
+    g.lineTo(-27 * s * f, 29 * s); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(0, 8 * s); g.lineTo(0, -44 * s); g.stroke();
+    g.fillStyle = "#f4f1de"; g.beginPath(); g.moveTo(2 * s * f, -42 * s);
+    g.lineTo(2 * s * f, 4 * s); g.lineTo(32 * s * f, 4 * s); g.closePath(); g.fill();
+    g.fillStyle = "#e4572e"; g.beginPath(); g.moveTo(0, -44 * s);
+    g.lineTo(17 * s * f, -39 * s); g.lineTo(0, -34 * s); g.closePath(); g.fill(); },
   house(g, s, c) { g.fillStyle = "#f4f1de"; g.fillRect(-30 * s, -6 * s, 60 * s, 44 * s);
     g.fillStyle = c; g.beginPath(); g.moveTo(-38 * s, -6 * s); g.lineTo(0, -38 * s);
     g.lineTo(38 * s, -6 * s); g.closePath(); g.fill();
     g.fillStyle = "#264653"; g.fillRect(-7 * s, 12 * s, 14 * s, 26 * s);
     g.fillStyle = "#e9b44c"; g.fillRect(-24 * s, 4 * s, 12 * s, 12 * s); g.fillRect(12 * s, 4 * s, 12 * s, 12 * s); },
+  barn(g, s, c) { g.fillStyle = c; g.fillRect(-40 * s, -8 * s, 80 * s, 48 * s);
+    g.beginPath(); g.moveTo(-46 * s, -8 * s); g.lineTo(-24 * s, -34 * s); g.lineTo(24 * s, -34 * s);
+    g.lineTo(46 * s, -8 * s); g.closePath(); g.fill();
+    g.strokeStyle = "#f4f1de"; g.lineWidth = 4 * s; g.strokeRect(-15 * s, 8 * s, 30 * s, 32 * s);
+    g.beginPath(); g.moveTo(-15 * s, 8 * s); g.lineTo(15 * s, 40 * s);
+    g.moveTo(15 * s, 8 * s); g.lineTo(-15 * s, 40 * s); g.stroke();
+    g.fillStyle = "#f4f1de"; g.fillRect(-9 * s, -26 * s, 18 * s, 14 * s); },
+  windmill(g, s, c, f) { g.fillStyle = "#e8dcc3"; g.beginPath();
+    g.moveTo(-16 * s, 46 * s); g.lineTo(-9 * s, -18 * s); g.lineTo(9 * s, -18 * s);
+    g.lineTo(16 * s, 46 * s); g.closePath(); g.fill();
+    g.fillStyle = c; g.beginPath(); g.moveTo(-13 * s, -18 * s); g.lineTo(0, -36 * s);
+    g.lineTo(13 * s, -18 * s); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.5;
+      g.beginPath(); g.moveTo(0, -24 * s);
+      g.lineTo(Math.cos(a) * 34 * s * f, (-24 + Math.sin(a) * 34) * s); g.stroke(); } },
+  cow(g, s, c, f) { g.fillStyle = "#fdfdf8";
+    g.beginPath(); g.ellipse(0, 0, 34 * s, 20 * s, 0, 0, 7); g.fill();
+    g.fillStyle = c;
+    [[-16, -6, 11], [8, 4, 13], [22, -8, 8]].forEach(([x, y, r]) => {
+      g.beginPath(); g.arc(x * s * f, y * s, r * s, 0, 7); g.fill(); });
+    g.fillStyle = "#fdfdf8"; g.beginPath(); g.arc(38 * s * f, -10 * s, 14 * s, 0, 7); g.fill();
+    g.fillStyle = "#e76f9b"; g.beginPath(); g.ellipse(46 * s * f, -4 * s, 9 * s, 7 * s, 0, 0, 7); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 5 * s; g.lineCap = "round";
+    [-22, -8, 14, 26].forEach(x => { g.beginPath(); g.moveTo(x * s, 16 * s);
+      g.lineTo(x * s, 36 * s); g.stroke(); });
+    g.fillStyle = "#173f35"; g.beginPath(); g.arc(36 * s * f, -14 * s, 2.6 * s, 0, 7); g.fill(); },
+  fence(g, s, c) { g.fillStyle = c;
+    [-30, -10, 10, 30].forEach(x => { g.fillRect((x - 4) * s, -22 * s, 8 * s, 44 * s);
+      g.beginPath(); g.moveTo((x - 4) * s, -22 * s); g.lineTo(x * s, -30 * s);
+      g.lineTo((x + 4) * s, -22 * s); g.closePath(); g.fill(); });
+    g.fillRect(-40 * s, -12 * s, 80 * s, 6 * s); g.fillRect(-40 * s, 6 * s, 80 * s, 6 * s); },
   tree(g, s, c) { g.fillStyle = "#7f5539"; g.fillRect(-4 * s, 8 * s, 8 * s, 30 * s);
     g.fillStyle = c; [[0, -18, 26], [-18, 0, 19], [18, 0, 19]].forEach(([x, y, r]) => {
       g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fill(); }); },
@@ -178,31 +254,6 @@ const PAINTERS = {
     [[0, -34, 20], [0, -12, 27], [0, 10, 34]].forEach(([x, y, w]) => {
       g.beginPath(); g.moveTo(x * s, (y - 16) * s); g.lineTo((x - w) * s, (y + 16) * s);
       g.lineTo((x + w) * s, (y + 16) * s); g.closePath(); g.fill(); }); },
-  boat(g, s, c, f) { g.fillStyle = c; g.beginPath();
-    g.moveTo(-38 * s * f, 8 * s); g.lineTo(38 * s * f, 8 * s); g.lineTo(26 * s * f, 28 * s);
-    g.lineTo(-26 * s * f, 28 * s); g.closePath(); g.fill();
-    g.strokeStyle = "#264653"; g.lineWidth = 3 * s;
-    g.beginPath(); g.moveTo(0, 8 * s); g.lineTo(0, -42 * s); g.stroke();
-    g.fillStyle = "#f4f1de"; g.beginPath(); g.moveTo(2 * s * f, -40 * s);
-    g.lineTo(2 * s * f, 4 * s); g.lineTo(30 * s * f, 4 * s); g.closePath(); g.fill();
-    g.fillStyle = "#e4572e"; g.beginPath(); g.moveTo(0, -42 * s);
-    g.lineTo(16 * s * f, -37 * s); g.lineTo(0, -32 * s); g.closePath(); g.fill(); },
-  lamp(g, s, c) { g.strokeStyle = "#264653"; g.lineWidth = 4 * s;
-    g.beginPath(); g.moveTo(0, 38 * s); g.lineTo(0, -24 * s); g.stroke();
-    g.fillStyle = c; g.beginPath(); g.arc(0, -32 * s, 11 * s, 0, 7); g.fill();
-    g.strokeStyle = c; g.lineWidth = 2 * s;
-    g.beginPath(); g.arc(0, -32 * s, 17 * s, 0, 7); g.stroke(); },
-  stall(g, s, c) { g.fillStyle = "#a98467"; g.fillRect(-36 * s, 2 * s, 72 * s, 34 * s);
-    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "#f4f1de" : c;
-      g.beginPath(); g.moveTo((-42 + i * 14) * s, -8 * s); g.lineTo((-35 + i * 14) * s, -30 * s);
-      g.lineTo((-21 + i * 14) * s, -30 * s); g.lineTo((-28 + i * 14) * s, -8 * s); g.closePath(); g.fill(); }
-    g.fillStyle = "#e4572e"; [-24, -8, 8, 24].forEach(x => {
-      g.beginPath(); g.arc(x * s, 14 * s, 6 * s, 0, 7); g.fill(); }); },
-  fruit(g, s, c) { g.fillStyle = "#a98467"; g.beginPath();
-    g.moveTo(-26 * s, 6 * s); g.lineTo(26 * s, 6 * s); g.lineTo(18 * s, 30 * s);
-    g.lineTo(-18 * s, 30 * s); g.closePath(); g.fill();
-    g.fillStyle = c; [[-14, -2], [0, -8], [14, -2], [-7, 4], [7, 4]].forEach(([x, y]) => {
-      g.beginPath(); g.arc(x * s, y * s, 9 * s, 0, 7); g.fill(); }); },
   flower(g, s, c) { g.strokeStyle = "#6a994e"; g.lineWidth = 3 * s;
     g.beginPath(); g.moveTo(0, 30 * s); g.quadraticCurveTo(4 * s, 10 * s, 0, -4 * s); g.stroke();
     g.fillStyle = c;
@@ -213,30 +264,52 @@ const PAINTERS = {
     g.fillStyle = c; g.beginPath(); g.arc(0, 2 * s, 24 * s, Math.PI, 0); g.closePath(); g.fill();
     g.fillStyle = "#f4f1de"; [[-12, -8], [4, -14], [13, -4]].forEach(([x, y]) => {
       g.beginPath(); g.arc(x * s, y * s, 4 * s, 0, 7); g.fill(); }); },
-  train(g, s, c, f) { g.fillStyle = c; g.fillRect(-58 * s, -26 * s, 116 * s, 44 * s);
-    g.fillStyle = "#264653"; g.fillRect(-58 * s, -34 * s, 116 * s, 10 * s);
+  building(g, s, c) { g.fillStyle = c; g.fillRect(-30 * s, -70 * s, 60 * s, 118 * s);
     g.fillStyle = "#f4f1de";
-    [-44, -20, 4, 28].forEach(x => g.fillRect(x * s, -16 * s, 16 * s, 18 * s));
+    for (let r = 0; r < 4; r++) for (let col = 0; col < 3; col++)
+      if ((r * 3 + col) % 4 !== 2) g.fillRect((-22 + col * 17) * s, (-58 + r * 26) * s, 11 * s, 15 * s);
+    g.fillStyle = "#264653"; g.fillRect(-8 * s, 26 * s, 16 * s, 22 * s); },
+  car(g, s, c, f) { g.fillStyle = c;
+    g.beginPath(); g.roundRect(-42 * s, -6 * s, 84 * s, 22 * s, 7 * s); g.fill();
+    g.beginPath(); g.roundRect(-26 * s, -24 * s, 48 * s, 20 * s, 7 * s); g.fill();
+    g.fillStyle = "#bfe3dd"; g.fillRect(-20 * s, -20 * s, 16 * s, 13 * s); g.fillRect(2 * s, -20 * s, 16 * s, 13 * s);
     g.fillStyle = "#173f35";
-    [-38, 0, 38].forEach(x => { g.beginPath(); g.arc(x * s, 24 * s, 9 * s, 0, 7); g.fill(); });
-    g.fillStyle = "#e9b44c"; g.beginPath(); g.arc(52 * s * f, 6 * s, 6 * s, 0, 7); g.fill(); },
-  clock(g, s, c) { g.fillStyle = "#f4f1de"; g.beginPath(); g.arc(0, 0, 28 * s, 0, 7); g.fill();
-    g.strokeStyle = c; g.lineWidth = 5 * s; g.beginPath(); g.arc(0, 0, 28 * s, 0, 7); g.stroke();
-    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -18 * s); g.stroke();
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(13 * s, 6 * s); g.stroke(); },
-  bench(g, s, c) { g.fillStyle = c;
-    g.fillRect(-38 * s, -14 * s, 76 * s, 7 * s); g.fillRect(-38 * s, -2 * s, 76 * s, 7 * s);
-    g.fillRect(-38 * s, 12 * s, 76 * s, 7 * s);
-    g.fillStyle = "#264653"; g.fillRect(-32 * s, 19 * s, 6 * s, 18 * s); g.fillRect(26 * s, 19 * s, 6 * s, 18 * s); },
-  cup(g, s, c, f) { g.fillStyle = c; g.beginPath();
-    g.moveTo(-24 * s, -16 * s); g.lineTo(24 * s, -16 * s); g.lineTo(18 * s, 22 * s);
-    g.lineTo(-18 * s, 22 * s); g.closePath(); g.fill();
-    g.strokeStyle = c; g.lineWidth = 5 * s;
-    g.beginPath(); g.arc(30 * s * f, 0, 11 * s, -1.2, 1.2, f < 0); g.stroke();
-    g.strokeStyle = "#b7c9c0"; g.lineWidth = 3 * s; g.lineCap = "round";
-    [-8, 6].forEach(x => { g.beginPath(); g.moveTo(x * s, -24 * s);
-      g.quadraticCurveTo((x + 6) * s, -34 * s, x * s, -44 * s); g.stroke(); }); },
+    [-26, 26].forEach(x => { g.beginPath(); g.arc(x * s, 16 * s, 10 * s, 0, 7); g.fill(); });
+    g.fillStyle = "#f4f1de";
+    [-26, 26].forEach(x => { g.beginPath(); g.arc(x * s, 16 * s, 4 * s, 0, 7); g.fill(); });
+    g.fillStyle = "#e9b44c"; g.beginPath(); g.arc(40 * s * f, 4 * s, 4 * s, 0, 7); g.fill(); },
+  traffic(g, s, c) { g.strokeStyle = "#264653"; g.lineWidth = 4 * s;
+    g.beginPath(); g.moveTo(0, 44 * s); g.lineTo(0, -34 * s); g.stroke();
+    g.fillStyle = "#264653"; g.beginPath(); g.roundRect(-10 * s, -52 * s, 20 * s, 44 * s, 5 * s); g.fill();
+    ["#e4572e", "#e9b44c", c].forEach((col, i) => { g.fillStyle = col;
+      g.beginPath(); g.arc(0, (-42 + i * 14) * s, 5.5 * s, 0, 7); g.fill(); }); },
+  lamp(g, s, c) { g.strokeStyle = "#264653"; g.lineWidth = 4 * s;
+    g.beginPath(); g.moveTo(0, 38 * s); g.lineTo(0, -24 * s); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.arc(0, -32 * s, 11 * s, 0, 7); g.fill();
+    g.strokeStyle = c; g.lineWidth = 2 * s;
+    g.beginPath(); g.arc(0, -32 * s, 17 * s, 0, 7); g.stroke(); },
+  sign(g, s, c, f) { g.fillStyle = "#7f5539"; g.fillRect(-3 * s, -6 * s, 6 * s, 42 * s);
+    g.fillStyle = c; g.beginPath();
+    g.moveTo(-30 * s * f, -30 * s); g.lineTo(18 * s * f, -30 * s); g.lineTo(32 * s * f, -18 * s);
+    g.lineTo(18 * s * f, -6 * s); g.lineTo(-30 * s * f, -6 * s); g.closePath(); g.fill(); },
+  tent(g, s, c) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-46 * s, 34 * s); g.lineTo(0, -38 * s); g.lineTo(46 * s, 34 * s); g.closePath(); g.fill();
+    g.fillStyle = "rgba(38,70,83,.85)"; g.beginPath();
+    g.moveTo(-15 * s, 34 * s); g.lineTo(0, -8 * s); g.lineTo(15 * s, 34 * s); g.closePath(); g.fill();
+    g.strokeStyle = "#f4f1de"; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(0, -38 * s); g.lineTo(0, -50 * s); g.stroke();
+    g.fillStyle = "#e4572e"; g.beginPath(); g.moveTo(0, -50 * s);
+    g.lineTo(15 * s, -45 * s); g.lineTo(0, -40 * s); g.closePath(); g.fill(); },
+  campfire(g, s, c) { g.strokeStyle = "#7f5539"; g.lineWidth = 6 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-24 * s, 22 * s); g.lineTo(24 * s, 12 * s); g.stroke();
+    g.beginPath(); g.moveTo(24 * s, 22 * s); g.lineTo(-24 * s, 12 * s); g.stroke();
+    g.fillStyle = c; g.beginPath();
+    g.moveTo(0, -34 * s); g.quadraticCurveTo(18 * s, -8 * s, 12 * s, 10 * s);
+    g.quadraticCurveTo(6 * s, 20 * s, 0, 20 * s); g.quadraticCurveTo(-6 * s, 20 * s, -12 * s, 10 * s);
+    g.quadraticCurveTo(-18 * s, -8 * s, 0, -34 * s); g.fill();
+    g.fillStyle = "#e9b44c"; g.beginPath();
+    g.moveTo(0, -14 * s); g.quadraticCurveTo(9 * s, 0, 5 * s, 12 * s);
+    g.quadraticCurveTo(0, 17 * s, -5 * s, 12 * s); g.quadraticCurveTo(-9 * s, 0, 0, -14 * s); g.fill(); },
   cat(g, s, c, f) { g.fillStyle = c;
     g.beginPath(); g.ellipse(0, 12 * s, 26 * s, 16 * s, 0, 0, 7); g.fill();
     g.beginPath(); g.arc(20 * s * f, -6 * s, 15 * s, 0, 7); g.fill();
@@ -247,21 +320,107 @@ const PAINTERS = {
     g.beginPath(); g.moveTo(-24 * s * f, 10 * s);
     g.quadraticCurveTo(-42 * s * f, -6 * s, -34 * s * f, -24 * s); g.stroke();
     g.fillStyle = "#173f35"; g.beginPath(); g.arc(25 * s * f, -8 * s, 2.4 * s, 0, 7); g.fill(); },
+  fish(g, s, c, f) { g.fillStyle = c;
+    g.beginPath(); g.ellipse(0, 0, 28 * s, 15 * s, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(-24 * s * f, 0); g.lineTo(-42 * s * f, -15 * s);
+    g.lineTo(-42 * s * f, 15 * s); g.closePath(); g.fill();
+    g.fillStyle = "rgba(244,241,222,.55)";
+    g.beginPath(); g.ellipse(-2 * s * f, 0, 7 * s, 14 * s, 0, 0, 7); g.fill();
+    g.fillStyle = "#173f35"; g.beginPath(); g.arc(16 * s * f, -4 * s, 3 * s, 0, 7); g.fill(); },
+  coral(g, s, c) { g.strokeStyle = c; g.lineWidth = 7 * s; g.lineCap = "round";
+    [[0, 30, 0, -26], [0, 4, -20, -18], [0, -4, 20, -22], [-20, -18, -28, -32], [20, -22, 30, -34]]
+      .forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1 * s, y1 * s);
+        g.lineTo(x2 * s, y2 * s); g.stroke(); });
+    g.fillStyle = c;
+    [[0, -26], [-28, -32], [30, -34]].forEach(([x, y]) => {
+      g.beginPath(); g.arc(x * s, y * s, 6 * s, 0, 7); g.fill(); }); },
+  octopus(g, s, c) { g.fillStyle = c;
+    g.beginPath(); g.arc(0, -8 * s, 24 * s, Math.PI, 0); g.closePath(); g.fill();
+    g.fillRect(-24 * s, -8 * s, 48 * s, 12 * s);
+    g.strokeStyle = c; g.lineWidth = 7 * s; g.lineCap = "round";
+    [-18, -6, 6, 18].forEach(x => { g.beginPath(); g.moveTo(x * s, 4 * s);
+      g.quadraticCurveTo((x + 8) * s, 20 * s, x * s, 30 * s); g.stroke(); });
+    g.fillStyle = "#173f35";
+    [-9, 9].forEach(x => { g.beginPath(); g.arc(x * s, -12 * s, 3.4 * s, 0, 7); g.fill(); }); },
+  starfish(g, s, c) { g.fillStyle = c; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5;
+      const r = (i % 2 ? 11 : 26) * s;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.closePath(); g.fill();
+    g.fillStyle = "rgba(244,241,222,.7)"; g.beginPath(); g.arc(0, 0, 4 * s, 0, 7); g.fill(); },
+  bread(g, s, c) { g.fillStyle = c; g.beginPath();
+    g.ellipse(0, 2 * s, 34 * s, 20 * s, 0, 0, 7); g.fill();
+    g.strokeStyle = "rgba(122,72,20,.55)"; g.lineWidth = 4 * s; g.lineCap = "round";
+    [-16, 0, 16].forEach(x => { g.beginPath(); g.moveTo((x - 7) * s, -12 * s);
+      g.lineTo((x + 5) * s, -2 * s); g.stroke(); }); },
+  cake(g, s, c) { g.fillStyle = c; g.fillRect(-32 * s, 2 * s, 64 * s, 30 * s);
+    g.fillStyle = "#f4f1de"; g.fillRect(-32 * s, 2 * s, 64 * s, 9 * s);
+    g.fillRect(-24 * s, -20 * s, 48 * s, 22 * s);
+    g.fillStyle = c; g.fillRect(-24 * s, -20 * s, 48 * s, 8 * s);
+    g.fillStyle = "#e4572e";
+    [-16, 0, 16].forEach(x => { g.beginPath(); g.arc(x * s, -26 * s, 6 * s, 0, 7); g.fill(); });
+    g.strokeStyle = "#6a994e"; g.lineWidth = 2.5 * s;
+    [-16, 0, 16].forEach(x => { g.beginPath(); g.moveTo(x * s, -30 * s);
+      g.quadraticCurveTo((x + 5) * s, -38 * s, (x + 9) * s, -36 * s); g.stroke(); }); },
+  cup(g, s, c, f) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-24 * s, -16 * s); g.lineTo(24 * s, -16 * s); g.lineTo(18 * s, 22 * s);
+    g.lineTo(-18 * s, 22 * s); g.closePath(); g.fill();
+    g.strokeStyle = c; g.lineWidth = 5 * s;
+    g.beginPath(); g.arc(30 * s * f, 0, 11 * s, -1.2, 1.2, f < 0); g.stroke();
+    g.strokeStyle = "#b7c9c0"; g.lineWidth = 3 * s; g.lineCap = "round";
+    [-8, 6].forEach(x => { g.beginPath(); g.moveTo(x * s, -24 * s);
+      g.quadraticCurveTo((x + 6) * s, -34 * s, x * s, -44 * s); g.stroke(); }); },
   jar(g, s, c) { g.fillStyle = c; g.beginPath();
     g.moveTo(-16 * s, -24 * s); g.lineTo(16 * s, -24 * s); g.lineTo(20 * s, 26 * s);
     g.lineTo(-20 * s, 26 * s); g.closePath(); g.fill();
     g.fillStyle = "#264653"; g.fillRect(-18 * s, -32 * s, 36 * s, 9 * s);
     g.fillStyle = "rgba(244,241,222,.75)"; g.fillRect(-12 * s, -8 * s, 24 * s, 16 * s); },
-  sign(g, s, c, f) { g.fillStyle = "#7f5539"; g.fillRect(-3 * s, -6 * s, 6 * s, 42 * s);
-    g.fillStyle = c; g.beginPath();
-    g.moveTo(-30 * s * f, -30 * s); g.lineTo(18 * s * f, -30 * s); g.lineTo(32 * s * f, -18 * s);
-    g.lineTo(18 * s * f, -6 * s); g.lineTo(-30 * s * f, -6 * s); g.closePath(); g.fill(); },
-  umbrella(g, s, c, f) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 36 * s, Math.PI, 0); g.closePath(); g.fill();
-    g.fillStyle = "rgba(244,241,222,.55)"; g.beginPath(); g.arc(0, 0, 36 * s, Math.PI * 1.33, Math.PI * 1.66);
-    g.lineTo(0, 0); g.closePath(); g.fill();
-    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 34 * s);
-    g.quadraticCurveTo(0, 44 * s, 10 * s * f, 42 * s); g.stroke(); },
+  fruit(g, s, c) { g.fillStyle = "#a98467"; g.beginPath();
+    g.moveTo(-26 * s, 6 * s); g.lineTo(26 * s, 6 * s); g.lineTo(18 * s, 30 * s);
+    g.lineTo(-18 * s, 30 * s); g.closePath(); g.fill();
+    g.fillStyle = c; [[-14, -2], [0, -8], [14, -2], [-7, 4], [7, 4]].forEach(([x, y]) => {
+      g.beginPath(); g.arc(x * s, y * s, 9 * s, 0, 7); g.fill(); }); },
+  stall(g, s, c) { g.fillStyle = "#a98467"; g.fillRect(-36 * s, 2 * s, 72 * s, 34 * s);
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "#f4f1de" : c;
+      g.beginPath(); g.moveTo((-42 + i * 14) * s, -8 * s); g.lineTo((-35 + i * 14) * s, -30 * s);
+      g.lineTo((-21 + i * 14) * s, -30 * s); g.lineTo((-28 + i * 14) * s, -8 * s); g.closePath(); g.fill(); }
+    g.fillStyle = "#e4572e"; [-24, -8, 8, 24].forEach(x => {
+      g.beginPath(); g.arc(x * s, 14 * s, 6 * s, 0, 7); g.fill(); }); },
+  lantern(g, s, c) { g.strokeStyle = "#264653"; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(0, -44 * s); g.lineTo(0, -30 * s); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 21 * s, 27 * s, 0, 0, 7); g.fill();
+    g.strokeStyle = "rgba(38,70,83,.35)"; g.lineWidth = 2 * s;
+    [-12, 0, 12].forEach(x => { g.beginPath(); g.ellipse(0, 0, Math.abs(x) * s + 3 * s, 27 * s, 0, 0, 7); g.stroke(); });
+    g.fillStyle = "#e9b44c"; g.fillRect(-9 * s, -33 * s, 18 * s, 6 * s); g.fillRect(-9 * s, 27 * s, 18 * s, 6 * s);
+    g.strokeStyle = "#e4572e"; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(0, 33 * s); g.lineTo(0, 46 * s); g.stroke(); },
+  snowman(g, s, c) { g.fillStyle = "#fdfdf8";
+    g.beginPath(); g.arc(0, 24 * s, 24 * s, 0, 7); g.fill();
+    g.beginPath(); g.arc(0, -12 * s, 16 * s, 0, 7); g.fill();
+    g.fillStyle = c; g.fillRect(-17 * s, -6 * s, 34 * s, 8 * s);
+    g.fillRect(8 * s, 2 * s, 8 * s, 18 * s);
+    g.fillStyle = "#264653"; g.fillRect(-13 * s, -38 * s, 26 * s, 5 * s); g.fillRect(-9 * s, -52 * s, 18 * s, 15 * s);
+    g.fillStyle = "#e4572e"; g.beginPath();
+    g.moveTo(0, -12 * s); g.lineTo(18 * s, -9 * s); g.lineTo(0, -7 * s); g.closePath(); g.fill();
+    g.fillStyle = "#173f35";
+    [[-6, -17], [6, -17], [0, 16], [0, 28]].forEach(([x, y]) => {
+      g.beginPath(); g.arc(x * s, y * s, 2.4 * s, 0, 7); g.fill(); }); },
+  wheel(g, s, c) { g.strokeStyle = c; g.lineWidth = 5 * s;
+    g.beginPath(); g.arc(0, -16 * s, 52 * s, 0, 7); g.stroke();
+    g.lineWidth = 3 * s;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
+      g.beginPath(); g.moveTo(0, -16 * s);
+      g.lineTo(Math.cos(a) * 52 * s, (-16 + Math.sin(a) * 52) * s); g.stroke();
+      g.fillStyle = PALETTE[i % PALETTE.length];
+      g.beginPath(); g.arc(Math.cos(a) * 52 * s, (-16 + Math.sin(a) * 52) * s, 8 * s, 0, 7); g.fill(); }
+    g.strokeStyle = "#264653"; g.lineWidth = 5 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, -16 * s); g.lineTo(-30 * s, 52 * s); g.stroke();
+    g.beginPath(); g.moveTo(0, -16 * s); g.lineTo(30 * s, 52 * s); g.stroke(); },
+  balloon(g, s, c) { g.fillStyle = c; g.beginPath(); g.ellipse(0, -12 * s, 24 * s, 30 * s, 0, 0, 7); g.fill();
+    g.fillStyle = "rgba(244,241,222,.5)"; g.beginPath(); g.ellipse(-8 * s, -22 * s, 7 * s, 12 * s, .4, 0, 7); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 2.5 * s;
+    g.beginPath(); g.moveTo(0, 18 * s); g.quadraticCurveTo(8 * s, 34 * s, 0, 50 * s); g.stroke(); },
   kite(g, s, c, f) { g.fillStyle = c; g.beginPath();
     g.moveTo(0, -34 * s); g.lineTo(24 * s, 0); g.lineTo(0, 38 * s); g.lineTo(-24 * s, 0);
     g.closePath(); g.fill();
@@ -270,10 +429,11 @@ const PAINTERS = {
     g.strokeStyle = "#264653"; g.lineWidth = 2.5 * s;
     g.beginPath(); g.moveTo(0, 38 * s);
     g.quadraticCurveTo(14 * s * f, 58 * s, 2 * s * f, 76 * s); g.stroke(); },
-  balloon(g, s, c) { g.fillStyle = c; g.beginPath(); g.ellipse(0, -12 * s, 24 * s, 30 * s, 0, 0, 7); g.fill();
-    g.fillStyle = "rgba(244,241,222,.5)"; g.beginPath(); g.ellipse(-8 * s, -22 * s, 7 * s, 12 * s, .4, 0, 7); g.fill();
-    g.strokeStyle = "#264653"; g.lineWidth = 2.5 * s;
-    g.beginPath(); g.moveTo(0, 18 * s); g.quadraticCurveTo(8 * s, 34 * s, 0, 50 * s); g.stroke(); },
+  clock(g, s, c) { g.fillStyle = "#f4f1de"; g.beginPath(); g.arc(0, 0, 28 * s, 0, 7); g.fill();
+    g.strokeStyle = c; g.lineWidth = 5 * s; g.beginPath(); g.arc(0, 0, 28 * s, 0, 7); g.stroke();
+    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -18 * s); g.stroke();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(13 * s, 6 * s); g.stroke(); },
   window(g, s, c) { g.fillStyle = "#264653"; g.fillRect(-26 * s, -34 * s, 52 * s, 68 * s);
     g.fillStyle = c; g.fillRect(-20 * s, -28 * s, 40 * s, 56 * s);
     g.strokeStyle = "#264653"; g.lineWidth = 4 * s;
@@ -281,19 +441,23 @@ const PAINTERS = {
     g.beginPath(); g.moveTo(-20 * s, 0); g.lineTo(20 * s, 0); g.stroke();
     g.fillStyle = "#f4f1de"; g.beginPath(); g.arc(10 * s, -16 * s, 6 * s, 0, 7); g.fill(); },
 };
+const SYMMETRIC = ["sun", "moon", "cloud", "house", "barn", "tree", "pine", "lamp", "stall",
+  "fruit", "flower", "mushroom", "clock", "jar", "balloon", "window", "shell", "bucket",
+  "fence", "building", "traffic", "tent", "campfire", "coral", "octopus", "starfish",
+  "bread", "cake", "lantern", "snowman", "wheel"];
 
-// Scene builder helpers: scatter filler elements on a jittered grid, then
-// place hero elements by hand. Heroes are the difference targets.
-function scatter(rng, kinds, cols, rows, x0, y0, x1, y1, sMin, sMax) {
-  const out = [];
+// Scatter filler on a jittered grid; heroes are placed by hand and are the
+// difference targets. Density and filler size carry the difficulty ramp.
+function scatter(rng, kinds, cols, rows, x0, y0, x1, y1, sMin, sMax, colors) {
+  const out = [], cols2 = colors || PALETTE;
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-    if (rng() < 0.18) continue;
+    if (rng() < 0.15) continue;
     out.push({
       t: kinds[Math.floor(rng() * kinds.length)],
-      x: x0 + (x1 - x0) * (i + 0.5) / cols + (rng() - 0.5) * 26,
-      y: y0 + (y1 - y0) * (j + 0.5) / rows + (rng() - 0.5) * 20,
+      x: x0 + (x1 - x0) * (i + 0.5) / cols + (rng() - 0.5) * 24,
+      y: y0 + (y1 - y0) * (j + 0.5) / rows + (rng() - 0.5) * 18,
       s: sMin + rng() * (sMax - sMin),
-      c: PALETTE[Math.floor(rng() * PALETTE.length)],
+      c: cols2[Math.floor(rng() * cols2.length)],
       f: rng() < 0.5 ? 1 : -1, hero: false,
     });
   }
@@ -301,66 +465,223 @@ function scatter(rng, kinds, cols, rows, x0, y0, x1, y1, sMin, sMax) {
 }
 const hero = (t, x, y, s, c, f) => ({ t, x, y, s, c, f: f || 1, hero: true });
 
+// Ten places, ten palettes. subtle 0..1 quiets the mutations, hit shrinks
+// the tap target, hints and par scale with the ramp.
 const LEVELS = [
-  { name: "Harbor Morning", seed: 1103, diffs: 5, sky: "#bfe3dd", far: "#8fc1b5", ground: "#3d7ea6", groundY: 300,
+  { name: "Beach Morning", tag: "Easy", seed: 101, diffs: 4, hints: 4, par: 60, hit: 46, subtle: 0,
+    back: "beach", sky: "#aee3f5", far: "#5fb8d4", ground: "#f4e3b2", groundY: 330,
     build(rng) { return [
-      hero("sun", 540, 78, 1, "#e9b44c"), hero("cloud", 130, 70, 1, "#fdfdf8"),
-      hero("cloud", 360, 52, 0.8, "#fdfdf8"), hero("bird", 250, 110, 1, "#264653"),
-      hero("bird", 450, 140, 0.8, "#264653", -1), hero("house", 90, 252, 1.1, "#e4572e"),
-      hero("house", 210, 258, 0.95, "#457b9d"), hero("lamp", 320, 258, 1, "#e9b44c"),
-      hero("tree", 430, 248, 1.1, "#2a9d8f"), hero("boat", 150, 372, 1.15, "#e4572e"),
-      hero("boat", 380, 404, 0.95, "#264653", -1), hero("boat", 540, 356, 0.8, "#e9b44c"),
-      ...scatter(rng, ["bird", "cloud"], 7, 2, 40, 36, 600, 170, 0.45, 0.7),
-      ...scatter(rng, ["tree", "pine", "flower"], 8, 1, 30, 268, 610, 300, 0.5, 0.8),
-      ...scatter(rng, ["boat"], 6, 2, 60, 330, 590, 445, 0.4, 0.6),
+      hero("sun", 548, 80, 1.25, "#e9b44c"), hero("cloud", 140, 74, 1.15, "#fdfdf8"),
+      hero("palm", 96, 300, 1.3, "#2a9d8f"), hero("umbrella", 330, 322, 1.3, "#e4572e"),
+      hero("boat", 470, 272, 1.1, "#457b9d"), hero("crab", 200, 420, 1.2, "#e4572e"),
+      hero("bucket", 470, 424, 1.15, "#2a9d8f"), hero("shell", 350, 438, 1.1, "#e76f9b"),
+      hero("bird", 320, 110, 1.1, "#264653"),
+      ...scatter(rng, ["shell", "starfish"], 5, 1, 60, 400, 590, 452, 0.55, 0.8),
+      ...scatter(rng, ["bird"], 4, 1, 80, 60, 480, 140, 0.6, 0.85),
     ]; } },
-  { name: "Market Noon", seed: 2207, diffs: 6, sky: "#f6e7c1", far: "#eccf9a", ground: "#d9a05b", groundY: 330,
+  { name: "Farm Lane", tag: "Easy", seed: 202, diffs: 5, hints: 4, par: 75, hit: 44, subtle: 0.1,
+    back: "farm", sky: "#cdeac0", far: "#8fc97a", ground: "#e5c878", groundY: 340,
     build(rng) { return [
-      hero("sun", 80, 72, 0.95, "#e4572e"), hero("cloud", 300, 60, 0.9, "#fdfdf8"),
-      hero("stall", 130, 250, 1.25, "#e4572e"), hero("stall", 330, 244, 1.15, "#2a9d8f"),
-      hero("stall", 520, 252, 1.25, "#457b9d"), hero("fruit", 225, 330, 1.1, "#e76f9b"),
-      hero("fruit", 430, 336, 1, "#e9b44c"), hero("cat", 560, 392, 1, "#264653"),
-      hero("sign", 60, 360, 1, "#6a994e"), hero("balloon", 470, 120, 1, "#e76f9b"),
-      hero("kite", 180, 130, 0.9, "#457b9d"), hero("lamp", 610, 300, 0.9, "#e9b44c"),
-      ...scatter(rng, ["bird", "balloon"], 6, 2, 60, 40, 590, 160, 0.4, 0.65),
-      ...scatter(rng, ["fruit", "jar", "flower"], 8, 2, 40, 356, 600, 448, 0.55, 0.85),
+      hero("sun", 84, 76, 1.1, "#e9b44c"), hero("barn", 150, 268, 1.35, "#c0392b"),
+      hero("windmill", 520, 240, 1.25, "#457b9d"), hero("cow", 330, 384, 1.15, "#264653"),
+      hero("cow", 540, 416, 0.9, "#7f5539", -1), hero("tree", 400, 272, 1.2, "#386641"),
+      hero("fence", 120, 412, 1.05, "#a98467"), hero("cloud", 330, 66, 1, "#fdfdf8"),
+      hero("cat", 250, 438, 0.95, "#e4572e"), hero("flower", 460, 340, 1, "#e76f9b"),
+      ...scatter(rng, ["flower", "mushroom"], 7, 2, 40, 366, 600, 456, 0.5, 0.8),
+      ...scatter(rng, ["bird", "cloud"], 5, 1, 90, 44, 580, 130, 0.5, 0.75),
+      ...scatter(rng, ["tree", "pine"], 6, 1, 50, 286, 600, 322, 0.55, 0.8),
     ]; } },
-  { name: "Garden Rain", seed: 3313, diffs: 6, sky: "#c3d5d8", far: "#9db8a4", ground: "#6a994e", groundY: 320,
+  { name: "City Street", tag: "Gentle", seed: 303, diffs: 5, hints: 3, par: 90, hit: 42, subtle: 0.2,
+    back: "city", sky: "#d7e6f2", far: "#9db8cc", ground: "#6d7c8a", groundY: 360,
     build(rng) { return [
-      hero("cloud", 140, 66, 1.15, "#8fa6ad"), hero("cloud", 420, 54, 1, "#a7bcc2"),
-      hero("umbrella", 320, 250, 1.2, "#e4572e"), hero("tree", 90, 240, 1.3, "#386641"),
-      hero("pine", 540, 236, 1.25, "#2a9d8f"), hero("mushroom", 180, 392, 1.1, "#e4572e"),
-      hero("mushroom", 470, 410, 0.9, "#e76f9b"), hero("cat", 250, 420, 0.95, "#e9b44c", -1),
-      hero("bench", 400, 348, 1, "#7f5539"), hero("flower", 120, 340, 1.1, "#e76f9b"),
-      hero("flower", 570, 356, 1, "#e9b44c"), hero("bird", 520, 130, 0.9, "#264653"),
-      ...scatter(rng, ["flower", "mushroom"], 9, 3, 36, 336, 604, 456, 0.5, 0.85),
-      ...scatter(rng, ["pine", "tree"], 7, 1, 50, 252, 590, 292, 0.55, 0.85),
+      hero("building", 90, 280, 1.15, "#457b9d"), hero("building", 230, 272, 1.3, "#e76f9b"),
+      hero("building", 380, 284, 1.05, "#2a9d8f"), hero("building", 540, 268, 1.25, "#e9b44c"),
+      hero("car", 170, 412, 1.15, "#e4572e"), hero("car", 450, 420, 1, "#264653", -1),
+      hero("traffic", 320, 386, 1, "#2a9d8f"), hero("lamp", 60, 380, 1, "#e9b44c"),
+      hero("lamp", 600, 376, 0.95, "#e9b44c"), hero("cat", 320, 448, 0.85, "#173f35"),
+      hero("sign", 520, 340, 0.95, "#6a994e", -1), hero("cloud", 470, 62, 0.9, "#fdfdf8"),
+      ...scatter(rng, ["bird", "cloud"], 6, 2, 50, 36, 590, 140, 0.45, 0.7),
+      ...scatter(rng, ["flower", "jar", "lamp"], 9, 2, 40, 402, 600, 462, 0.42, 0.68),
     ]; } },
-  { name: "Station Dusk", seed: 4421, diffs: 7, sky: "#f2c49b", far: "#d99a6c", ground: "#5d6d7e", groundY: 340,
+  { name: "Forest Camp", tag: "Gentle", seed: 404, diffs: 6, hints: 3, par: 100, hit: 42, subtle: 0.3,
+    back: "forest", sky: "#b7d8c9", far: "#5d8a6a", ground: "#3e6b4f", groundY: 340,
     build(rng) { return [
-      hero("sun", 560, 96, 1.1, "#e4572e"), hero("clock", 320, 92, 1.15, "#264653"),
-      hero("train", 200, 300, 1.5, "#457b9d"), hero("train", 500, 306, 1.3, "#2a9d8f", -1),
-      hero("lamp", 70, 250, 1.1, "#e9b44c"), hero("lamp", 580, 244, 1, "#e9b44c"),
-      hero("bench", 140, 410, 1.05, "#7f5539"), hero("bench", 440, 416, 0.95, "#264653"),
-      hero("sign", 330, 400, 1.05, "#e4572e"), hero("cat", 260, 440, 0.9, "#173f35"),
-      hero("bird", 140, 90, 0.9, "#264653"), hero("cloud", 430, 60, 0.85, "#fdf3e3"),
-      ...scatter(rng, ["bird", "cloud"], 7, 2, 50, 36, 590, 150, 0.4, 0.65),
-      ...scatter(rng, ["jar", "sign", "flower"], 8, 1, 44, 428, 596, 462, 0.45, 0.7),
+      hero("pine", 80, 250, 1.4, "#1f5130"), hero("pine", 560, 244, 1.3, "#2a6b45"),
+      hero("tent", 200, 352, 1.25, "#e4572e"), hero("tent", 480, 360, 1.05, "#457b9d"),
+      hero("campfire", 340, 404, 1.15, "#e4572e"), hero("cat", 430, 438, 0.9, "#e9b44c", -1),
+      hero("mushroom", 110, 424, 1.05, "#e4572e"), hero("mushroom", 570, 430, 0.9, "#e76f9b"),
+      hero("bird", 300, 92, 1, "#264653"), hero("cloud", 470, 64, 0.9, "#eef6f0"),
+      hero("lamp", 340, 300, 0.95, "#e9b44c"), hero("flower", 250, 440, 0.95, "#e76f9b"),
+      ...scatter(rng, ["pine", "tree"], 8, 1, 40, 262, 600, 312, 0.6, 0.95),
+      ...scatter(rng, ["flower", "mushroom"], 8, 2, 36, 388, 604, 460, 0.45, 0.75),
+      ...scatter(rng, ["bird"], 6, 1, 70, 52, 570, 150, 0.45, 0.7),
     ]; } },
-  { name: "Night Kitchen", seed: 5531, diffs: 8, sky: "#264653", far: "#1d3742", ground: "#8a5a44", groundY: 360,
+  { name: "Underwater Reef", tag: "Medium", seed: 505, diffs: 6, hints: 3, par: 110, hit: 40, subtle: 0.4,
+    back: "sea", sky: "#1b6ca8", far: "#155a8c", ground: "#e8d8a8", groundY: 404,
     build(rng) { return [
-      hero("window", 110, 130, 1.3, "#457b9d"), hero("window", 520, 124, 1.15, "#2a9d8f"),
-      hero("clock", 320, 96, 1.05, "#e9b44c"), hero("cup", 180, 330, 1.2, "#e4572e"),
-      hero("cup", 460, 338, 1.05, "#e9b44c", -1), hero("cat", 320, 404, 1.15, "#f4f1de"),
-      hero("jar", 90, 330, 1.1, "#e76f9b"), hero("jar", 560, 326, 1, "#2a9d8f"),
-      hero("lamp", 320, 220, 1.05, "#e9b44c"), hero("fruit", 250, 344, 0.95, "#e4572e"),
-      hero("flower", 400, 330, 0.95, "#e76f9b"), hero("sign", 610, 410, 0.9, "#6a994e", -1),
-      ...scatter(rng, ["jar", "cup"], 8, 2, 50, 216, 590, 300, 0.5, 0.75),
-      ...scatter(rng, ["flower", "fruit", "mushroom"], 8, 1, 44, 420, 596, 460, 0.5, 0.8),
+      hero("fish", 150, 130, 1.2, "#e9b44c"), hero("fish", 430, 100, 1, "#e76f9b", -1),
+      hero("fish", 320, 220, 0.9, "#2a9d8f"), hero("octopus", 520, 300, 1.15, "#e76f9b"),
+      hero("coral", 110, 392, 1.2, "#e4572e"), hero("coral", 300, 404, 1, "#e76f9b"),
+      hero("starfish", 450, 438, 1.05, "#e4572e"), hero("shell", 200, 442, 1, "#f4f1de"),
+      hero("crab", 580, 436, 0.95, "#c0392b"), hero("fish", 560, 180, 0.85, "#457b9d"),
+      hero("coral", 590, 380, 0.85, "#e9b44c"), hero("starfish", 60, 320, 0.8, "#e9b44c"),
+      ...scatter(rng, ["fish"], 8, 3, 48, 56, 592, 306, 0.44, 0.74),
+      ...scatter(rng, ["coral", "shell", "starfish"], 8, 1, 40, 416, 600, 458, 0.45, 0.7),
+    ]; } },
+  { name: "Bakery Interior", tag: "Medium", seed: 606, diffs: 7, hints: 3, par: 120, hit: 40, subtle: 0.5,
+    back: "bakery", sky: "#f6e3c5", far: "#e8cba0", ground: "#b07a4f", groundY: 372,
+    build(rng) { return [
+      hero("window", 100, 128, 1.25, "#aee3f5"), hero("clock", 320, 92, 1.05, "#8a5a44"),
+      hero("cake", 170, 330, 1.2, "#e76f9b"), hero("cake", 480, 336, 1.05, "#457b9d"),
+      hero("bread", 320, 344, 1.15, "#d9a05b"), hero("cup", 90, 420, 1.05, "#e4572e"),
+      hero("cup", 560, 424, 0.95, "#2a9d8f", -1), hero("jar", 250, 232, 1, "#e9b44c"),
+      hero("jar", 400, 228, 0.95, "#e4572e"), hero("cat", 330, 430, 1, "#264653"),
+      hero("lamp", 520, 150, 0.95, "#e9b44c"), hero("flower", 450, 262, 0.9, "#e76f9b"),
+      ...scatter(rng, ["jar", "bread", "cup"], 9, 3, 44, 186, 596, 300, 0.46, 0.72),
+      ...scatter(rng, ["bread", "fruit", "cake"], 8, 1, 48, 418, 592, 460, 0.46, 0.7),
+    ]; } },
+  { name: "Harbor Dusk", tag: "Tricky", seed: 707, diffs: 7, hints: 2, par: 130, hit: 38, subtle: 0.6,
+    back: "harbor", sky: "#f2a65a", far: "#c96f4a", ground: "#2e5f7a", groundY: 306,
+    build(rng) { return [
+      hero("sun", 320, 190, 1.5, "#e4572e"), hero("cloud", 120, 70, 1, "#f6d7b8"),
+      hero("cloud", 520, 58, 0.9, "#f6d7b8"), hero("house", 90, 262, 1.05, "#e4572e"),
+      hero("house", 210, 268, 0.9, "#457b9d"), hero("house", 540, 260, 1, "#6a994e"),
+      hero("lamp", 330, 264, 1, "#e9b44c"), hero("boat", 140, 378, 1.1, "#264653"),
+      hero("boat", 360, 410, 0.95, "#e4572e", -1), hero("boat", 540, 362, 0.85, "#e9b44c"),
+      hero("bird", 220, 120, 0.95, "#264653"), hero("bird", 450, 140, 0.85, "#264653", -1),
+      hero("cat", 440, 292, 0.8, "#173f35"),
+      ...scatter(rng, ["bird", "cloud"], 7, 2, 44, 36, 596, 160, 0.4, 0.65),
+      ...scatter(rng, ["tree", "pine", "flower"], 8, 1, 34, 276, 606, 302, 0.45, 0.7),
+      ...scatter(rng, ["boat"], 7, 2, 56, 338, 590, 450, 0.38, 0.58),
+    ]; } },
+  { name: "Snowy Village", tag: "Tricky", seed: 808, diffs: 8, hints: 2, par: 145, hit: 36, subtle: 0.7,
+    back: "snow", sky: "#243b5e", far: "#35507a", ground: "#eef4fb", groundY: 350,
+    build(rng) { return [
+      hero("moon", 552, 76, 1.1, "#f4f1de"), hero("house", 120, 300, 1.15, "#c0392b"),
+      hero("house", 300, 292, 1, "#457b9d"), hero("house", 480, 302, 1.1, "#6a994e"),
+      hero("snowman", 210, 404, 1.1, "#e4572e"), hero("snowman", 560, 416, 0.9, "#2a9d8f"),
+      hero("pine", 60, 330, 1.15, "#1f5130"), hero("pine", 400, 326, 1, "#2a6b45"),
+      hero("lamp", 330, 392, 0.95, "#e9b44c"), hero("cat", 440, 440, 0.85, "#264653", -1),
+      hero("sign", 90, 428, 0.9, "#e4572e"), hero("cloud", 220, 66, 0.9, "#5a7396"),
+      ...scatter(rng, ["pine"], 8, 1, 36, 308, 604, 344, 0.5, 0.8),
+      ...scatter(rng, ["flower", "mushroom"], 8, 2, 40, 404, 600, 462, 0.4, 0.65,
+        ["#e76f9b", "#e9b44c", "#457b9d"]),
+      ...scatter(rng, ["bird"], 5, 1, 70, 50, 470, 140, 0.4, 0.6, ["#aebfd6"]),
+    ]; } },
+  { name: "Night Market", tag: "Hard", seed: 909, diffs: 9, hints: 2, par: 160, hit: 34, subtle: 0.85,
+    back: "market", sky: "#2b2350", far: "#3d3270", ground: "#5a3d5e", groundY: 356,
+    build(rng) { return [
+      hero("moon", 80, 70, 1, "#f4f1de"), hero("stall", 120, 272, 1.15, "#e4572e"),
+      hero("stall", 320, 264, 1.05, "#2a9d8f"), hero("stall", 520, 274, 1.15, "#e76f9b"),
+      hero("lantern", 180, 130, 1, "#e4572e"), hero("lantern", 320, 112, 0.95, "#e9b44c"),
+      hero("lantern", 460, 132, 1, "#2a9d8f"), hero("fruit", 220, 380, 1, "#e76f9b"),
+      hero("fruit", 430, 386, 0.95, "#e9b44c"), hero("cat", 570, 428, 0.9, "#f4f1de"),
+      hero("jar", 80, 412, 0.95, "#457b9d"), hero("sign", 330, 424, 0.95, "#6a994e"),
+      hero("balloon", 560, 150, 0.85, "#e76f9b"), hero("cup", 150, 440, 0.85, "#e9b44c", -1),
+      ...scatter(rng, ["lantern"], 9, 2, 44, 70, 596, 200, 0.5, 0.8),
+      ...scatter(rng, ["fruit", "jar", "flower"], 9, 2, 36, 392, 604, 460, 0.45, 0.7),
+      ...scatter(rng, ["stall"], 6, 1, 60, 300, 580, 336, 0.45, 0.6),
+    ]; } },
+  { name: "Festival Finale", tag: "Expert", seed: 1010, diffs: 10, hints: 1, par: 180, hit: 32, subtle: 1,
+    back: "festival", sky: "#f7c8d8", far: "#e58bb1", ground: "#7a4a7e", groundY: 372,
+    build(rng) { return [
+      hero("wheel", 130, 240, 1.35, "#457b9d"), hero("stall", 360, 300, 1.1, "#e4572e"),
+      hero("stall", 540, 306, 1, "#2a9d8f"), hero("balloon", 280, 110, 1, "#e76f9b"),
+      hero("balloon", 470, 92, 0.9, "#e9b44c"), hero("kite", 580, 130, 0.9, "#457b9d", -1),
+      hero("lantern", 240, 210, 0.9, "#e4572e"), hero("lantern", 450, 200, 0.85, "#e9b44c"),
+      hero("cat", 300, 430, 0.9, "#264653"), hero("fruit", 470, 420, 0.95, "#e76f9b"),
+      hero("cake", 150, 424, 0.95, "#457b9d"), hero("sign", 590, 420, 0.9, "#6a994e", -1),
+      hero("flower", 380, 442, 0.85, "#e9b44c"), hero("cup", 60, 440, 0.85, "#e4572e"),
+      ...scatter(rng, ["lantern", "balloon"], 9, 3, 40, 56, 600, 240, 0.42, 0.68),
+      ...scatter(rng, ["fruit", "jar", "flower", "cake"], 10, 2, 34, 398, 606, 462, 0.42, 0.66),
+      ...scatter(rng, ["stall", "tent"], 7, 1, 60, 322, 580, 358, 0.42, 0.58),
     ]; } },
 ];
 
-// Build a level: base elements, then mutated copy plus difference targets.
+// Backdrops: each place gets its own composition behind the elements.
+function drawBackdrop(g, def, t) {
+  const W = PANEL_W, H = PANEL_H, gy = def.groundY, rng = makeRng(def.seed * 7);
+  g.fillStyle = def.sky; g.fillRect(0, 0, W, H);
+  const hills = (col, base, amp) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, base);
+    for (let x = 0; x <= W; x += 64) g.lineTo(x, base - amp * (0.5 + 0.5 * Math.sin(x / 110 + def.seed)));
+    g.lineTo(W, base); g.closePath(); g.fill(); };
+  if (def.back === "beach" || def.back === "harbor") {
+    hills(def.far, gy - 6, 26);
+    g.fillStyle = def.back === "beach" ? "#3d9dbd" : def.ground; g.fillRect(0, gy - 64, W, 64);
+    g.strokeStyle = "rgba(253,253,248,.65)"; g.lineWidth = 3; g.lineCap = "round";
+    for (let i = 0; i < 9; i++) { const y = gy - 52 + i * 7, off = (t / 40 + i * 37) % 90;
+      for (let x = -90 + off; x < W; x += 90) { g.beginPath();
+        g.arc(x, y, 16, Math.PI * 1.08, Math.PI * 1.55); g.stroke(); } }
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+  } else if (def.back === "farm") {
+    hills(def.far, gy, 60); hills("#a8d88e", gy + 8, 34);
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+    g.strokeStyle = "rgba(160,110,40,.4)"; g.lineWidth = 4;
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, gy + 18 + i * 22);
+      g.quadraticCurveTo(W / 2, gy + 8 + i * 24, W, gy + 18 + i * 22); g.stroke(); }
+  } else if (def.back === "city") {
+    g.fillStyle = def.far;
+    for (let x = -10; x < W; x += 74) { const h = 130 + rng() * 110; g.fillRect(x, gy - h, 62, h); }
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+    g.fillStyle = "#f4f1de";
+    for (let x = 10; x < W; x += 74) g.fillRect(x, gy + 58, 40, 7);
+    g.fillStyle = "#8b99a6"; g.fillRect(0, gy, W, 16);
+  } else if (def.back === "forest") {
+    hills(def.far, gy, 84);
+    g.fillStyle = "rgba(23,63,53,.35)";
+    for (let x = 6; x < W; x += 46) { const h = 74 + rng() * 60;
+      g.beginPath(); g.moveTo(x, gy - h); g.lineTo(x - 22, gy); g.lineTo(x + 22, gy);
+      g.closePath(); g.fill(); }
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+  } else if (def.back === "sea") {
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#2a93c9"); grad.addColorStop(1, "#0f4d75");
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(253,253,248,.13)";
+    for (let i = 0; i < 5; i++) { g.beginPath();
+      g.moveTo(60 + i * 130, 0); g.lineTo(130 + i * 130, 0);
+      g.lineTo(80 + i * 130, H); g.lineTo(-10 + i * 130, H); g.closePath(); g.fill(); }
+    g.fillStyle = "rgba(253,253,248,.55)";
+    for (let i = 0; i < 42; i++) { const x = rng() * W;
+      const y = (rng() * H + t / 22) % H;
+      g.beginPath(); g.arc(x, H - y, 2 + rng() * 4, 0, 7); g.fill(); }
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+  } else if (def.back === "bakery") {
+    g.fillStyle = def.far; g.fillRect(0, 0, W, gy);
+    g.strokeStyle = "rgba(138,90,68,.28)"; g.lineWidth = 2;
+    for (let x = 0; x <= W; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, gy); g.stroke(); }
+    for (let y = 0; y <= gy; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.fillStyle = "#8a5a44"; g.fillRect(24, 268, W - 48, 12); g.fillRect(24, 356, W - 48, 14);
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+    g.fillStyle = "rgba(253,253,248,.18)";
+    for (let x = 0; x < W; x += 80) g.fillRect(x, gy, 40, H - gy);
+  } else if (def.back === "snow") {
+    g.fillStyle = "#fdfdf8";
+    for (let i = 0; i < 70; i++) { g.globalAlpha = 0.35 + rng() * 0.6;
+      g.beginPath(); g.arc(rng() * W, rng() * 300, 1.6, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    hills(def.far, gy, 52);
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+    g.fillStyle = "rgba(160,190,225,.5)";
+    for (let i = 0; i < 12; i++) { g.beginPath();
+      g.ellipse(rng() * W, gy + 18 + rng() * 90, 34 + rng() * 40, 7, 0, 0, 7); g.fill(); }
+  } else { // market and festival: bunting strings over the stalls
+    hills(def.far, gy, 40);
+    g.fillStyle = def.ground; g.fillRect(0, gy, W, H - gy);
+    for (let row = 0; row < 3; row++) {
+      const y0 = 34 + row * 52;
+      g.strokeStyle = "rgba(38,70,83,.6)"; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(-6, y0);
+      g.quadraticCurveTo(W / 2, y0 + 56, W + 6, y0); g.stroke();
+      for (let i = 0; i < 14; i++) { const k = (i + 0.5) / 14;
+        const x = lerp(-6, W + 6, k), y = y0 + 56 * 2 * k * (1 - k);
+        g.fillStyle = PALETTE[(i + row * 3) % PALETTE.length];
+        g.beginPath(); g.moveTo(x - 11, y); g.lineTo(x + 11, y); g.lineTo(x, y + 20);
+        g.closePath(); g.fill(); }
+    }
+  }
+}
+
 function buildLevel(index) {
   const def = LEVELS[index];
   const rng = makeRng(def.seed);
@@ -370,32 +691,30 @@ function buildLevel(index) {
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]];
   }
-  const kinds = ["recolor", "remove", "move", "flip", "resize", "recolor", "remove", "move"];
+  const kinds = ["recolor", "remove", "move", "flip", "resize"];
   const diffs = [];
   const twin = base.map(e => ({ ...e }));
   order.slice(0, def.diffs).forEach((heroIdx, k) => {
     const src = heroes[heroIdx];
     const at = base.indexOf(src);
-    const kind = kinds[k % kinds.length];
+    let kind = kinds[k % kinds.length];
+    if (kind === "flip" && SYMMETRIC.includes(src.t)) kind = "recolor";
     const d = { x: src.x, y: src.y, kind, found: false, pop: 0 };
     if (kind === "recolor") {
-      const others = PALETTE.filter(c => c !== src.c);
-      twin[at].c = others[Math.floor(rng() * others.length)];
+      if (def.subtle >= 0.55) twin[at].c = shade(src.c, (rng() < 0.5 ? -1 : 1) * lerp(0.34, 0.2, def.subtle));
+      else { const others = PALETTE.filter(c => c !== src.c);
+        twin[at].c = others[Math.floor(rng() * others.length)]; }
     } else if (kind === "remove") {
       twin[at] = null;
     } else if (kind === "move") {
-      twin[at].x += (rng() < 0.5 ? -1 : 1) * (46 + rng() * 30);
-      twin[at].y += (rng() - 0.5) * 36;
+      const dist = lerp(66, 17, def.subtle);
+      twin[at].x += (rng() < 0.5 ? -1 : 1) * dist;
+      twin[at].y += (rng() - 0.5) * dist * 0.6;
       d.x = (src.x + twin[at].x) / 2; d.y = (src.y + twin[at].y) / 2;
     } else if (kind === "flip") {
       twin[at].f = -src.f;
-      if (["sun", "cloud", "house", "tree", "pine", "lamp", "stall", "fruit", "flower",
-           "mushroom", "clock", "bench", "jar", "balloon", "window"].includes(src.t)) {
-        twin[at].c = PALETTE[(PALETTE.indexOf(src.c) + 3) % PALETTE.length];
-        d.kind = "recolor";
-      }
     } else if (kind === "resize") {
-      twin[at].s = src.s * 1.45;
+      twin[at].s = src.s * (k % 2 ? lerp(0.6, 0.84, def.subtle) : lerp(1.55, 1.17, def.subtle));
     }
     diffs.push(d);
   });
@@ -415,18 +734,10 @@ grain.width = grain.height = 140;
 }
 
 function drawScene(g, level, elements, t) {
-  const { def } = level;
-  g.fillStyle = def.sky; g.fillRect(0, 0, PANEL_W, PANEL_H);
-  g.fillStyle = def.far;
-  g.beginPath(); g.moveTo(0, def.groundY);
-  for (let x = 0; x <= PANEL_W; x += 80) g.lineTo(x, def.groundY - 46 - 26 * Math.sin(x / 130 + def.seed));
-  g.lineTo(PANEL_W, def.groundY); g.closePath(); g.fill();
-  g.fillStyle = def.ground; g.fillRect(0, def.groundY, PANEL_W, PANEL_H - def.groundY);
-  g.fillStyle = "rgba(253,253,248,.16)";
-  for (let i = 0; i < 7; i++) g.fillRect(0, def.groundY + 16 + i * 26, PANEL_W, 3);
+  drawBackdrop(g, level.def, t);
   const sorted = [...elements].sort((a, b) => a.y - b.y);
   for (const e of sorted) {
-    const bob = (e.t === "boat" || e.t === "balloon" || e.t === "cloud")
+    const bob = (e.t === "boat" || e.t === "balloon" || e.t === "cloud" || e.t === "fish")
       ? Math.sin(t / 900 + e.x / 60) * 3 : 0;
     g.save(); g.translate(e.x, e.y + bob); g.scale(e.f, 1);
     PAINTERS[e.t](g, e.s, e.c, 1);
@@ -441,10 +752,10 @@ function drawScene(g, level, elements, t) {
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
 const state = {
-  levelIdx: 0, level: null, score: 0, streak: 0, hints: HINTS_PER_LEVEL,
+  levelIdx: 0, level: null, score: 0, streak: 0, hints: 4, mistakes: 0, hintsUsed: 0,
   startedAt: 0, elapsed: 0, paused: false, done: false, sound: true,
-  ripples: [], hintPulse: null, transition: 0, completed: new Set(),
-  layout: null, hover: null,
+  ripples: [], hintPulse: null, transition: 0, stars: {},
+  layout: null,
 };
 let audio = null;
 function beep(freq, dur, type) {
@@ -458,16 +769,20 @@ function beep(freq, dur, type) {
     o.connect(gn).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
   } catch (e) { /* sound is optional */ }
 }
+const fmtTime = sec => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
 
 function startLevel(idx, keepScore) {
   state.levelIdx = idx;
   state.level = buildLevel(idx);
-  state.hints = HINTS_PER_LEVEL;
-  state.streak = 0; state.done = false; state.paused = false;
+  state.hints = state.level.def.hints;
+  state.streak = 0; state.mistakes = 0; state.hintsUsed = 0;
+  state.done = false; state.paused = false;
   state.ripples = []; state.hintPulse = null; state.transition = performance.now();
   state.startedAt = performance.now(); state.elapsed = 0;
   if (!keepScore) state.score = 0;
-  $("levelName").textContent = "Postcard " + (idx + 1) + " of " + LEVELS.length + ": " + state.level.def.name;
+  const d = state.level.def;
+  $("levelName").textContent = "Postcard " + (idx + 1) + " of " + LEVELS.length + ": " +
+    d.name + " (" + d.tag + ", par " + fmtTime(d.par) + ")";
   $("resultOv").classList.remove("show");
   $("pauseOv").classList.remove("show");
   msg("Tap a difference on either postcard.");
@@ -486,8 +801,11 @@ function renderLevelButtons() {
   const nav = $("levels"); nav.innerHTML = "";
   LEVELS.forEach((lv, i) => {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = (i + 1) + ". " + lv.name;
-    if (state.completed.has(i)) b.className = "done";
+    b.type = "button";
+    const stars = state.stars[i] ? " " + "★".repeat(state.stars[i]) : "";
+    b.innerHTML = (i + 1) + ". " + lv.name + stars +
+      '<span class="tag">' + lv.tag + " · " + lv.diffs + " differences</span>";
+    if (state.stars[i]) b.className = "done";
     if (i === state.levelIdx) b.className += " now";
     b.onclick = () => startLevel(i, true);
     nav.appendChild(b);
@@ -519,7 +837,6 @@ function computeLayout(w, h) {
 function drawPanel(g, level, elements, px, py, layout, t, side) {
   const s = layout.scale;
   g.save();
-  // Postcard frame with perforated stamp edge.
   g.fillStyle = "#fdfdf8";
   g.shadowColor = "rgba(23,63,53,.35)"; g.shadowBlur = 14; g.shadowOffsetY = 5;
   g.beginPath(); g.roundRect(px - 10, py - 10, layout.pw + 20, layout.ph + 20, 10); g.fill();
@@ -530,7 +847,6 @@ function drawPanel(g, level, elements, px, py, layout, t, side) {
   g.beginPath(); g.roundRect(px, py, layout.pw, layout.ph, 6); g.clip();
   g.translate(px, py); g.scale(s, s);
   drawScene(g, level, elements, t);
-  // Found markers pop in with a back ease, on both postcards.
   for (const d of level.diffs) {
     if (!d.found) continue;
     const age = clamp((t - d.pop) / 380, 0, 1);
@@ -569,7 +885,6 @@ function frame(t) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#eef3ec"; ctx.fillRect(0, 0, W, H);
-  // Faint desk dots, quiet behind the postcards.
   ctx.fillStyle = "rgba(23,63,53,.10)";
   for (let x = 24; x < W; x += 44) for (let y = 24; y < H; y += 44) {
     ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill();
@@ -585,8 +900,8 @@ function frame(t) {
   ctx.restore();
   if (!state.paused && !state.done) {
     state.elapsed = (t - state.startedAt) / 1000;
-    const m = Math.floor(state.elapsed / 60), sec = Math.floor(state.elapsed % 60);
-    $("timeChip").textContent = m + ":" + String(sec).padStart(2, "0");
+    $("timeChip").textContent = fmtTime(state.elapsed);
+    $("timeChip").style.color = state.elapsed > state.level.def.par ? "#e4572e" : "";
   }
   requestAnimationFrame(frame);
 }
@@ -601,7 +916,7 @@ function tap(clientX, clientY) {
     if (x < p.x || x > p.x + L.pw || y < p.y || y > p.y + L.ph) continue;
     const gx = (x - p.x) / L.scale, gy = (y - p.y) / L.scale;
     const hit = state.level.diffs.find(d => !d.found &&
-      Math.hypot(d.x - gx, d.y - gy) <= HIT_R);
+      Math.hypot(d.x - gx, d.y - gy) <= state.level.def.hit);
     if (hit) {
       hit.found = true; hit.pop = performance.now();
       state.streak += 1;
@@ -613,7 +928,7 @@ function tap(clientX, clientY) {
       updateHud();
       if (foundCount() === state.level.diffs.length) finishLevel();
     } else {
-      state.streak = 0;
+      state.streak = 0; state.mistakes += 1;
       state.score = Math.max(0, state.score - MISS_PENALTY);
       state.ripples.push({ x: gx, y: gy, side, at: performance.now() });
       beep(180, 0.16, "sine");
@@ -625,15 +940,21 @@ function tap(clientX, clientY) {
 }
 function finishLevel() {
   state.done = true;
-  state.completed.add(state.levelIdx);
-  const timeBonus = Math.max(0, 300 - Math.floor(state.elapsed) * 2);
+  const def = state.level.def;
+  const timeBonus = Math.max(0, Math.round((def.par - state.elapsed) * 2));
   state.score += timeBonus;
+  let stars = 1;
+  if (state.elapsed <= def.par * 1.6 && state.mistakes <= 4) stars = 2;
+  if (state.elapsed <= def.par && state.mistakes <= 1 && state.hintsUsed === 0) stars = 3;
+  state.stars[state.levelIdx] = Math.max(state.stars[state.levelIdx] || 0, stars);
   beep(880, 0.3, "triangle"); setTimeout(() => beep(1174, 0.35, "triangle"), 160);
   const last = state.levelIdx === LEVELS.length - 1;
-  $("resultTitle").textContent = last ? "All postcards solved" : "Postcard complete";
+  $("resultTitle").textContent = last ? "All ten postcards solved" : "Postcard complete";
+  $("resultStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   $("resultBody").textContent =
-    state.level.def.name + " solved in " + $("timeChip").textContent +
-    ". Time bonus +" + timeBonus + ". Score " + state.score + "." +
+    def.name + " (" + def.tag + ") solved in " + fmtTime(state.elapsed) +
+    " against par " + fmtTime(def.par) + ", " + state.mistakes + " wrong taps, " +
+    state.hintsUsed + " hints. Time bonus +" + timeBonus + ". Score " + state.score + "." +
     (last ? " Every twin postcard matches now. Play again any time." : "");
   $("nextBtn").textContent = last ? "Back to first postcard" : "Next postcard";
   updateHud(); renderLevelButtons();
@@ -643,7 +964,7 @@ function useHint() {
   if (state.hints <= 0 || state.done || state.paused) return;
   const left = state.level.diffs.filter(d => !d.found);
   if (!left.length) return;
-  state.hints -= 1; state.streak = 0;
+  state.hints -= 1; state.hintsUsed += 1; state.streak = 0;
   state.hintPulse = { d: left[Math.floor(Math.random() * left.length)], at: performance.now() };
   beep(990, 0.2, "sine");
   msg("Hint: look inside the golden ring.");
@@ -673,7 +994,7 @@ window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "h") useHint();
   else if (k === "p") $("pauseBtn").click();
-  else if (k >= "1" && k <= "5") startLevel(Number(k) - 1, true);
+  else if (k >= "0" && k <= "9") startLevel(k === "0" ? 9 : Number(k) - 1, true);
 });
 
 // Screenshot mode for the entry dossier: ?shot=<level>&found=<n> renders a
