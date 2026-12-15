@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Twin Postcards - spot the difference</title>
+<style>
+  :root{
+    --paper:#eef3ec; --ink:#173f35; --ink-soft:#3c5f55; --accent:#e4572e;
+    --mustard:#e9b44c; --sky:#7fb5b0; --panel:#fdfdf8; --line:#c9d6c8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%; margin:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:ui-sans-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overflow:hidden;
+  }
+  #wrap{position:fixed; inset:0; display:flex; flex-direction:column}
+  header{
+    display:flex; align-items:center; gap:14px; padding:10px 16px 6px;
+    flex-wrap:wrap;
+  }
+  h1{
+    font-family:Georgia,"Times New Roman",serif; font-size:26px; margin:0;
+    font-weight:700; letter-spacing:.2px;
+  }
+  h1 .stamp{color:var(--accent)}
+  #levelName{font-family:Georgia,serif; font-style:italic; color:var(--ink-soft); font-size:16px}
+  #hud{margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .chip{
+    background:var(--panel); border:1.5px solid var(--line); border-radius:999px;
+    padding:5px 12px; font-size:14px; font-weight:600; min-width:64px; text-align:center;
+  }
+  .chip b{color:var(--accent)}
+  button{
+    font:inherit; font-weight:600; cursor:pointer; color:var(--ink);
+    background:var(--panel); border:1.5px solid var(--ink); border-radius:999px;
+    padding:7px 14px; min-height:38px;
+  }
+  button:hover{background:var(--mustard)}
+  button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.primary:hover{background:#c9451f}
+  button:disabled{opacity:.45; cursor:default}
+  #stage{flex:1; position:relative; min-height:0}
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation}
+  footer{
+    display:flex; gap:8px; align-items:center; padding:6px 16px 12px; flex-wrap:wrap;
+  }
+  #levels{display:flex; gap:6px; flex-wrap:wrap}
+  #levels button{padding:5px 11px; min-height:34px; font-size:13px}
+  #levels button.done{background:var(--sky); border-color:var(--sky); color:#fff}
+  #levels button.now{border-color:var(--accent); color:var(--accent)}
+  #msg{margin-left:auto; color:var(--ink-soft); font-size:14px; min-height:20px}
+  .overlay{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(23,63,53,.45); z-index:5; padding:16px;
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:var(--panel); border:2px solid var(--ink); border-radius:14px;
+    max-width:440px; width:100%; padding:22px 24px; box-shadow:6px 6px 0 rgba(23,63,53,.35);
+  }
+  .card h2{font-family:Georgia,serif; margin:0 0 8px; font-size:24px}
+  .card p{margin:6px 0; line-height:1.45; color:var(--ink-soft)}
+  .card .row{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
+  .card ul{margin:8px 0; padding-left:20px; line-height:1.55; color:var(--ink-soft)}
+  @media (max-width:640px){
+    h1{font-size:20px} #levelName{font-size:13px}
+    .chip{font-size:12px; min-width:52px; padding:4px 8px}
+    button{padding:6px 10px; font-size:13px}
+    #msg{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>Twin <span class="stamp">Postcards</span></h1>
+    <span id="levelName"></span>
+    <div id="hud">
+      <span class="chip" id="foundChip">Found <b>0/5</b></span>
+      <span class="chip" id="timeChip">0:00</span>
+      <span class="chip" id="scoreChip">Score 0</span>
+      <button id="hintBtn" type="button">Hint (3)</button>
+      <button id="pauseBtn" type="button">Pause</button>
+      <button id="soundBtn" type="button">Sound on</button>
+      <button id="guideBtn" type="button">How to play</button>
+    </div>
+  </header>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div class="overlay" id="guideOv">
+      <div class="card">
+        <h2>How to play</h2>
+        <p>Two postcards of the same place. A few details changed between them.</p>
+        <ul>
+          <li>Tap or click a difference on either postcard.</li>
+          <li>Wrong taps cost 25 points and break your streak.</li>
+          <li>Hints are limited. Press H for a hint, P to pause.</li>
+          <li>Find them all before the postcards fade into memory.</li>
+        </ul>
+        <div class="row"><button class="primary" id="guideClose" type="button">Start looking</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="resultOv">
+      <div class="card">
+        <h2 id="resultTitle">Postcard complete</h2>
+        <p id="resultBody"></p>
+        <div class="row">
+          <button class="primary" id="nextBtn" type="button">Next postcard</button>
+          <button id="replayBtn" type="button">Play again</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="pauseOv">
+      <div class="card">
+        <h2>Paused</h2>
+        <p>The postcards are face down. Take a breath.</p>
+        <div class="row"><button class="primary" id="resumeBtn" type="button">Resume</button></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <nav id="levels" aria-label="Levels"></nav>
+    <span id="msg">Tap a difference on either postcard.</span>
+  </footer>
+</div>
+<script>
+"use strict";
+// Twin Postcards: procedural vector spot the difference.
+// Scenes are data. Each element is drawn by one small painter, and a
+// difference is a single mutation of one element, so hit areas are exact.
+
+const PANEL_W = 640, PANEL_H = 480;
+const HIT_R = 36;
+const HINTS_PER_LEVEL = 3;
+const MISS_PENALTY = 25;
+const FIND_POINTS = 100;
+const PALETTE = ["#e4572e", "#e9b44c", "#2a9d8f", "#457b9d", "#e76f9b", "#6a994e", "#f4f1de", "#264653"];
+
+// Seeded rng so every run of a level is the same postcard pair.
+function makeRng(seed) {
+  let s = seed >>> 0 || 1;
+  return function () {
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+    return (s % 1000000) / 1000000;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeBack = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+// Element painters. Each draws around (0,0) at scale s, color c, flip f.
+const PAINTERS = {
+  sun(g, s, c) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 26 * s, 0, 7); g.fill();
+    g.strokeStyle = c; g.lineWidth = 4 * s;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4;
+      g.beginPath(); g.moveTo(Math.cos(a) * 33 * s, Math.sin(a) * 33 * s);
+      g.lineTo(Math.cos(a) * 44 * s, Math.sin(a) * 44 * s); g.stroke(); } },
+  cloud(g, s, c) { g.fillStyle = c;
+    [[0, 0, 26], [-24, 6, 18], [24, 6, 20], [0, 10, 22]].forEach(([x, y, r]) => {
+      g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fill(); }); },
+  bird(g, s, c, f) { g.strokeStyle = c; g.lineWidth = 3.5 * s; g.lineCap = "round";
+    g.beginPath(); g.arc(-11 * s * f, 0, 11 * s, Math.PI * 1.15, Math.PI * 1.95); g.stroke();
+    g.beginPath(); g.arc(11 * s * f, 0, 11 * s, Math.PI * 1.05, Math.PI * 1.85); g.stroke(); },
+  house(g, s, c) { g.fillStyle = "#f4f1de"; g.fillRect(-30 * s, -6 * s, 60 * s, 44 * s);
+    g.fillStyle = c; g.beginPath(); g.moveTo(-38 * s, -6 * s); g.lineTo(0, -38 * s);
+    g.lineTo(38 * s, -6 * s); g.closePath(); g.fill();
+    g.fillStyle = "#264653"; g.fillRect(-7 * s, 12 * s, 14 * s, 26 * s);
+    g.fillStyle = "#e9b44c"; g.fillRect(-24 * s, 4 * s, 12 * s, 12 * s); g.fillRect(12 * s, 4 * s, 12 * s, 12 * s); },
+  tree(g, s, c) { g.fillStyle = "#7f5539"; g.fillRect(-4 * s, 8 * s, 8 * s, 30 * s);
+    g.fillStyle = c; [[0, -18, 26], [-18, 0, 19], [18, 0, 19]].forEach(([x, y, r]) => {
+      g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fill(); }); },
+  pine(g, s, c) { g.fillStyle = "#7f5539"; g.fillRect(-4 * s, 22 * s, 8 * s, 16 * s);
+    g.fillStyle = c;
+    [[0, -34, 20], [0, -12, 27], [0, 10, 34]].forEach(([x, y, w]) => {
+      g.beginPath(); g.moveTo(x * s, (y - 16) * s); g.lineTo((x - w) * s, (y + 16) * s);
+      g.lineTo((x + w) * s, (y + 16) * s); g.closePath(); g.fill(); }); },
+  boat(g, s, c, f) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-38 * s * f, 8 * s); g.lineTo(38 * s * f, 8 * s); g.lineTo(26 * s * f, 28 * s);
+    g.lineTo(-26 * s * f, 28 * s); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(0, 8 * s); g.lineTo(0, -42 * s); g.stroke();
+    g.fillStyle = "#f4f1de"; g.beginPath(); g.moveTo(2 * s * f, -40 * s);
+    g.lineTo(2 * s * f, 4 * s); g.lineTo(30 * s * f, 4 * s); g.closePath(); g.fill();
+    g.fillStyle = "#e4572e"; g.beginPath(); g.moveTo(0, -42 * s);
+    g.lineTo(16 * s * f, -37 * s); g.lineTo(0, -32 * s); g.closePath(); g.fill(); },
+  lamp(g, s, c) { g.strokeStyle = "#264653"; g.lineWidth = 4 * s;
+    g.beginPath(); g.moveTo(0, 38 * s); g.lineTo(0, -24 * s); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.arc(0, -32 * s, 11 * s, 0, 7); g.fill();
+    g.strokeStyle = c; g.lineWidth = 2 * s;
+    g.beginPath(); g.arc(0, -32 * s, 17 * s, 0, 7); g.stroke(); },
+  stall(g, s, c) { g.fillStyle = "#a98467"; g.fillRect(-36 * s, 2 * s, 72 * s, 34 * s);
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "#f4f1de" : c;
+      g.beginPath(); g.moveTo((-42 + i * 14) * s, -8 * s); g.lineTo((-35 + i * 14) * s, -30 * s);
+      g.lineTo((-21 + i * 14) * s, -30 * s); g.lineTo((-28 + i * 14) * s, -8 * s); g.closePath(); g.fill(); }
+    g.fillStyle = "#e4572e"; [-24, -8, 8, 24].forEach(x => {
+      g.beginPath(); g.arc(x * s, 14 * s, 6 * s, 0, 7); g.fill(); }); },
+  fruit(g, s, c) { g.fillStyle = "#a98467"; g.beginPath();
+    g.moveTo(-26 * s, 6 * s); g.lineTo(26 * s, 6 * s); g.lineTo(18 * s, 30 * s);
+    g.lineTo(-18 * s, 30 * s); g.closePath(); g.fill();
+    g.fillStyle = c; [[-14, -2], [0, -8], [14, -2], [-7, 4], [7, 4]].forEach(([x, y]) => {
+      g.beginPath(); g.arc(x * s, y * s, 9 * s, 0, 7); g.fill(); }); },
+  flower(g, s, c) { g.strokeStyle = "#6a994e"; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(0, 30 * s); g.quadraticCurveTo(4 * s, 10 * s, 0, -4 * s); g.stroke();
+    g.fillStyle = c;
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3;
+      g.beginPath(); g.arc(Math.cos(a) * 11 * s, -14 * s + Math.sin(a) * 11 * s, 8 * s, 0, 7); g.fill(); }
+    g.fillStyle = "#e9b44c"; g.beginPath(); g.arc(0, -14 * s, 7 * s, 0, 7); g.fill(); },
+  mushroom(g, s, c) { g.fillStyle = "#f4f1de"; g.fillRect(-7 * s, 0, 14 * s, 26 * s);
+    g.fillStyle = c; g.beginPath(); g.arc(0, 2 * s, 24 * s, Math.PI, 0); g.closePath(); g.fill();
+    g.fillStyle = "#f4f1de"; [[-12, -8], [4, -14], [13, -4]].forEach(([x, y]) => {
+      g.beginPath(); g.arc(x * s, y * s, 4 * s, 0, 7); g.fill(); }); },
+  train(g, s, c, f) { g.fillStyle = c; g.fillRect(-58 * s, -26 * s, 116 * s, 44 * s);
+    g.fillStyle = "#264653"; g.fillRect(-58 * s, -34 * s, 116 * s, 10 * s);
+    g.fillStyle = "#f4f1de";
+    [-44, -20, 4, 28].forEach(x => g.fillRect(x * s, -16 * s, 16 * s, 18 * s));
+    g.fillStyle = "#173f35";
+    [-38, 0, 38].forEach(x => { g.beginPath(); g.arc(x * s, 24 * s, 9 * s, 0, 7); g.fill(); });
+    g.fillStyle = "#e9b44c"; g.beginPath(); g.arc(52 * s * f, 6 * s, 6 * s, 0, 7); g.fill(); },
+  clock(g, s, c) { g.fillStyle = "#f4f1de"; g.beginPath(); g.arc(0, 0, 28 * s, 0, 7); g.fill();
+    g.strokeStyle = c; g.lineWidth = 5 * s; g.beginPath(); g.arc(0, 0, 28 * s, 0, 7); g.stroke();
+    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -18 * s); g.stroke();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(13 * s, 6 * s); g.stroke(); },
+  bench(g, s, c) { g.fillStyle = c;
+    g.fillRect(-38 * s, -14 * s, 76 * s, 7 * s); g.fillRect(-38 * s, -2 * s, 76 * s, 7 * s);
+    g.fillRect(-38 * s, 12 * s, 76 * s, 7 * s);
+    g.fillStyle = "#264653"; g.fillRect(-32 * s, 19 * s, 6 * s, 18 * s); g.fillRect(26 * s, 19 * s, 6 * s, 18 * s); },
+  cup(g, s, c, f) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-24 * s, -16 * s); g.lineTo(24 * s, -16 * s); g.lineTo(18 * s, 22 * s);
+    g.lineTo(-18 * s, 22 * s); g.closePath(); g.fill();
+    g.strokeStyle = c; g.lineWidth = 5 * s;
+    g.beginPath(); g.arc(30 * s * f, 0, 11 * s, -1.2, 1.2, f < 0); g.stroke();
+    g.strokeStyle = "#b7c9c0"; g.lineWidth = 3 * s; g.lineCap = "round";
+    [-8, 6].forEach(x => { g.beginPath(); g.moveTo(x * s, -24 * s);
+      g.quadraticCurveTo((x + 6) * s, -34 * s, x * s, -44 * s); g.stroke(); }); },
+  cat(g, s, c, f) { g.fillStyle = c;
+    g.beginPath(); g.ellipse(0, 12 * s, 26 * s, 16 * s, 0, 0, 7); g.fill();
+    g.beginPath(); g.arc(20 * s * f, -6 * s, 15 * s, 0, 7); g.fill();
+    [[10, -18], [28, -18]].forEach(([x, y]) => { g.beginPath();
+      g.moveTo((x - 6) * s * f, y * s); g.lineTo(x * s * f, (y - 12) * s);
+      g.lineTo((x + 7) * s * f, y * s); g.closePath(); g.fill(); });
+    g.strokeStyle = c; g.lineWidth = 6 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-24 * s * f, 10 * s);
+    g.quadraticCurveTo(-42 * s * f, -6 * s, -34 * s * f, -24 * s); g.stroke();
+    g.fillStyle = "#173f35"; g.beginPath(); g.arc(25 * s * f, -8 * s, 2.4 * s, 0, 7); g.fill(); },
+  jar(g, s, c) { g.fillStyle = c; g.beginPath();
+    g.moveTo(-16 * s, -24 * s); g.lineTo(16 * s, -24 * s); g.lineTo(20 * s, 26 * s);
+    g.lineTo(-20 * s, 26 * s); g.closePath(); g.fill();
+    g.fillStyle = "#264653"; g.fillRect(-18 * s, -32 * s, 36 * s, 9 * s);
+    g.fillStyle = "rgba(244,241,222,.75)"; g.fillRect(-12 * s, -8 * s, 24 * s, 16 * s); },
+  sign(g, s, c, f) { g.fillStyle = "#7f5539"; g.fillRect(-3 * s, -6 * s, 6 * s, 42 * s);
+    g.fillStyle = c; g.beginPath();
+    g.moveTo(-30 * s * f, -30 * s); g.lineTo(18 * s * f, -30 * s); g.lineTo(32 * s * f, -18 * s);
+    g.lineTo(18 * s * f, -6 * s); g.lineTo(-30 * s * f, -6 * s); g.closePath(); g.fill(); },
+  umbrella(g, s, c, f) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 36 * s, Math.PI, 0); g.closePath(); g.fill();
+    g.fillStyle = "rgba(244,241,222,.55)"; g.beginPath(); g.arc(0, 0, 36 * s, Math.PI * 1.33, Math.PI * 1.66);
+    g.lineTo(0, 0); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 4 * s; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 34 * s);
+    g.quadraticCurveTo(0, 44 * s, 10 * s * f, 42 * s); g.stroke(); },
+  kite(g, s, c, f) { g.fillStyle = c; g.beginPath();
+    g.moveTo(0, -34 * s); g.lineTo(24 * s, 0); g.lineTo(0, 38 * s); g.lineTo(-24 * s, 0);
+    g.closePath(); g.fill();
+    g.fillStyle = "rgba(244,241,222,.6)"; g.beginPath();
+    g.moveTo(0, -34 * s); g.lineTo(24 * s, 0); g.lineTo(0, 0); g.closePath(); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 2.5 * s;
+    g.beginPath(); g.moveTo(0, 38 * s);
+    g.quadraticCurveTo(14 * s * f, 58 * s, 2 * s * f, 76 * s); g.stroke(); },
+  balloon(g, s, c) { g.fillStyle = c; g.beginPath(); g.ellipse(0, -12 * s, 24 * s, 30 * s, 0, 0, 7); g.fill();
+    g.fillStyle = "rgba(244,241,222,.5)"; g.beginPath(); g.ellipse(-8 * s, -22 * s, 7 * s, 12 * s, .4, 0, 7); g.fill();
+    g.strokeStyle = "#264653"; g.lineWidth = 2.5 * s;
+    g.beginPath(); g.moveTo(0, 18 * s); g.quadraticCurveTo(8 * s, 34 * s, 0, 50 * s); g.stroke(); },
+  window(g, s, c) { g.fillStyle = "#264653"; g.fillRect(-26 * s, -34 * s, 52 * s, 68 * s);
+    g.fillStyle = c; g.fillRect(-20 * s, -28 * s, 40 * s, 56 * s);
+    g.strokeStyle = "#264653"; g.lineWidth = 4 * s;
+    g.beginPath(); g.moveTo(0, -28 * s); g.lineTo(0, 28 * s); g.stroke();
+    g.beginPath(); g.moveTo(-20 * s, 0); g.lineTo(20 * s, 0); g.stroke();
+    g.fillStyle = "#f4f1de"; g.beginPath(); g.arc(10 * s, -16 * s, 6 * s, 0, 7); g.fill(); },
+};
+
+// Scene builder helpers: scatter filler elements on a jittered grid, then
+// place hero elements by hand. Heroes are the difference targets.
+function scatter(rng, kinds, cols, rows, x0, y0, x1, y1, sMin, sMax) {
+  const out = [];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    if (rng() < 0.18) continue;
+    out.push({
+      t: kinds[Math.floor(rng() * kinds.length)],
+      x: x0 + (x1 - x0) * (i + 0.5) / cols + (rng() - 0.5) * 26,
+      y: y0 + (y1 - y0) * (j + 0.5) / rows + (rng() - 0.5) * 20,
+      s: sMin + rng() * (sMax - sMin),
+      c: PALETTE[Math.floor(rng() * PALETTE.length)],
+      f: rng() < 0.5 ? 1 : -1, hero: false,
+    });
+  }
+  return out;
+}
+const hero = (t, x, y, s, c, f) => ({ t, x, y, s, c, f: f || 1, hero: true });
+
+const LEVELS = [
+  { name: "Harbor Morning", seed: 1103, diffs: 5, sky: "#bfe3dd", far: "#8fc1b5", ground: "#3d7ea6", groundY: 300,
+    build(rng) { return [
+      hero("sun", 540, 78, 1, "#e9b44c"), hero("cloud", 130, 70, 1, "#fdfdf8"),
+      hero("cloud", 360, 52, 0.8, "#fdfdf8"), hero("bird", 250, 110, 1, "#264653"),
+      hero("bird", 450, 140, 0.8, "#264653", -1), hero("house", 90, 252, 1.1, "#e4572e"),
+      hero("house", 210, 258, 0.95, "#457b9d"), hero("lamp", 320, 258, 1, "#e9b44c"),
+      hero("tree", 430, 248, 1.1, "#2a9d8f"), hero("boat", 150, 372, 1.15, "#e4572e"),
+      hero("boat", 380, 404, 0.95, "#264653", -1), hero("boat", 540, 356, 0.8, "#e9b44c"),
+      ...scatter(rng, ["bird", "cloud"], 7, 2, 40, 36, 600, 170, 0.45, 0.7),
+      ...scatter(rng, ["tree", "pine", "flower"], 8, 1, 30, 268, 610, 300, 0.5, 0.8),
+      ...scatter(rng, ["boat"], 6, 2, 60, 330, 590, 445, 0.4, 0.6),
+    ]; } },
+  { name: "Market Noon", seed: 2207, diffs: 6, sky: "#f6e7c1", far: "#eccf9a", ground: "#d9a05b", groundY: 330,
+    build(rng) { return [
+      hero("sun", 80, 72, 0.95, "#e4572e"), hero("cloud", 300, 60, 0.9, "#fdfdf8"),
+      hero("stall", 130, 250, 1.25, "#e4572e"), hero("stall", 330, 244, 1.15, "#2a9d8f"),
+      hero("stall", 520, 252, 1.25, "#457b9d"), hero("fruit", 225, 330, 1.1, "#e76f9b"),
+      hero("fruit", 430, 336, 1, "#e9b44c"), hero("cat", 560, 392, 1, "#264653"),
+      hero("sign", 60, 360, 1, "#6a994e"), hero("balloon", 470, 120, 1, "#e76f9b"),
+      hero("kite", 180, 130, 0.9, "#457b9d"), hero("lamp", 610, 300, 0.9, "#e9b44c"),
+      ...scatter(rng, ["bird", "balloon"], 6, 2, 60, 40, 590, 160, 0.4, 0.65),
+      ...scatter(rng, ["fruit", "jar", "flower"], 8, 2, 40, 356, 600, 448, 0.55, 0.85),
+    ]; } },
+  { name: "Garden Rain", seed: 3313, diffs: 6, sky: "#c3d5d8", far: "#9db8a4", ground: "#6a994e", groundY: 320,
+    build(rng) { return [
+      hero("cloud", 140, 66, 1.15, "#8fa6ad"), hero("cloud", 420, 54, 1, "#a7bcc2"),
+      hero("umbrella", 320, 250, 1.2, "#e4572e"), hero("tree", 90, 240, 1.3, "#386641"),
+      hero("pine", 540, 236, 1.25, "#2a9d8f"), hero("mushroom", 180, 392, 1.1, "#e4572e"),
+      hero("mushroom", 470, 410, 0.9, "#e76f9b"), hero("cat", 250, 420, 0.95, "#e9b44c", -1),
+      hero("bench", 400, 348, 1, "#7f5539"), hero("flower", 120, 340, 1.1, "#e76f9b"),
+      hero("flower", 570, 356, 1, "#e9b44c"), hero("bird", 520, 130, 0.9, "#264653"),
+      ...scatter(rng, ["flower", "mushroom"], 9, 3, 36, 336, 604, 456, 0.5, 0.85),
+      ...scatter(rng, ["pine", "tree"], 7, 1, 50, 252, 590, 292, 0.55, 0.85),
+    ]; } },
+  { name: "Station Dusk", seed: 4421, diffs: 7, sky: "#f2c49b", far: "#d99a6c", ground: "#5d6d7e", groundY: 340,
+    build(rng) { return [
+      hero("sun", 560, 96, 1.1, "#e4572e"), hero("clock", 320, 92, 1.15, "#264653"),
+      hero("train", 200, 300, 1.5, "#457b9d"), hero("train", 500, 306, 1.3, "#2a9d8f", -1),
+      hero("lamp", 70, 250, 1.1, "#e9b44c"), hero("lamp", 580, 244, 1, "#e9b44c"),
+      hero("bench", 140, 410, 1.05, "#7f5539"), hero("bench", 440, 416, 0.95, "#264653"),
+      hero("sign", 330, 400, 1.05, "#e4572e"), hero("cat", 260, 440, 0.9, "#173f35"),
+      hero("bird", 140, 90, 0.9, "#264653"), hero("cloud", 430, 60, 0.85, "#fdf3e3"),
+      ...scatter(rng, ["bird", "cloud"], 7, 2, 50, 36, 590, 150, 0.4, 0.65),
+      ...scatter(rng, ["jar", "sign", "flower"], 8, 1, 44, 428, 596, 462, 0.45, 0.7),
+    ]; } },
+  { name: "Night Kitchen", seed: 5531, diffs: 8, sky: "#264653", far: "#1d3742", ground: "#8a5a44", groundY: 360,
+    build(rng) { return [
+      hero("window", 110, 130, 1.3, "#457b9d"), hero("window", 520, 124, 1.15, "#2a9d8f"),
+      hero("clock", 320, 96, 1.05, "#e9b44c"), hero("cup", 180, 330, 1.2, "#e4572e"),
+      hero("cup", 460, 338, 1.05, "#e9b44c", -1), hero("cat", 320, 404, 1.15, "#f4f1de"),
+      hero("jar", 90, 330, 1.1, "#e76f9b"), hero("jar", 560, 326, 1, "#2a9d8f"),
+      hero("lamp", 320, 220, 1.05, "#e9b44c"), hero("fruit", 250, 344, 0.95, "#e4572e"),
+      hero("flower", 400, 330, 0.95, "#e76f9b"), hero("sign", 610, 410, 0.9, "#6a994e", -1),
+      ...scatter(rng, ["jar", "cup"], 8, 2, 50, 216, 590, 300, 0.5, 0.75),
+      ...scatter(rng, ["flower", "fruit", "mushroom"], 8, 1, 44, 420, 596, 460, 0.5, 0.8),
+    ]; } },
+];
+
+// Build a level: base elements, then mutated copy plus difference targets.
+function buildLevel(index) {
+  const def = LEVELS[index];
+  const rng = makeRng(def.seed);
+  const base = def.build(rng);
+  const heroes = base.filter(e => e.hero);
+  const order = heroes.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]];
+  }
+  const kinds = ["recolor", "remove", "move", "flip", "resize", "recolor", "remove", "move"];
+  const diffs = [];
+  const twin = base.map(e => ({ ...e }));
+  order.slice(0, def.diffs).forEach((heroIdx, k) => {
+    const src = heroes[heroIdx];
+    const at = base.indexOf(src);
+    const kind = kinds[k % kinds.length];
+    const d = { x: src.x, y: src.y, kind, found: false, pop: 0 };
+    if (kind === "recolor") {
+      const others = PALETTE.filter(c => c !== src.c);
+      twin[at].c = others[Math.floor(rng() * others.length)];
+    } else if (kind === "remove") {
+      twin[at] = null;
+    } else if (kind === "move") {
+      twin[at].x += (rng() < 0.5 ? -1 : 1) * (46 + rng() * 30);
+      twin[at].y += (rng() - 0.5) * 36;
+      d.x = (src.x + twin[at].x) / 2; d.y = (src.y + twin[at].y) / 2;
+    } else if (kind === "flip") {
+      twin[at].f = -src.f;
+      if (["sun", "cloud", "house", "tree", "pine", "lamp", "stall", "fruit", "flower",
+           "mushroom", "clock", "bench", "jar", "balloon", "window"].includes(src.t)) {
+        twin[at].c = PALETTE[(PALETTE.indexOf(src.c) + 3) % PALETTE.length];
+        d.kind = "recolor";
+      }
+    } else if (kind === "resize") {
+      twin[at].s = src.s * 1.45;
+    }
+    diffs.push(d);
+  });
+  return { def, base, twin: twin.filter(Boolean), diffs };
+}
+
+// Grain: one pre-rendered noise tile, drawn at low alpha over each panel.
+const grain = document.createElement("canvas");
+grain.width = grain.height = 140;
+{
+  const g = grain.getContext("2d"), img = g.createImageData(140, 140), r = makeRng(99);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 110 + Math.floor(r() * 90);
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+function drawScene(g, level, elements, t) {
+  const { def } = level;
+  g.fillStyle = def.sky; g.fillRect(0, 0, PANEL_W, PANEL_H);
+  g.fillStyle = def.far;
+  g.beginPath(); g.moveTo(0, def.groundY);
+  for (let x = 0; x <= PANEL_W; x += 80) g.lineTo(x, def.groundY - 46 - 26 * Math.sin(x / 130 + def.seed));
+  g.lineTo(PANEL_W, def.groundY); g.closePath(); g.fill();
+  g.fillStyle = def.ground; g.fillRect(0, def.groundY, PANEL_W, PANEL_H - def.groundY);
+  g.fillStyle = "rgba(253,253,248,.16)";
+  for (let i = 0; i < 7; i++) g.fillRect(0, def.groundY + 16 + i * 26, PANEL_W, 3);
+  const sorted = [...elements].sort((a, b) => a.y - b.y);
+  for (const e of sorted) {
+    const bob = (e.t === "boat" || e.t === "balloon" || e.t === "cloud")
+      ? Math.sin(t / 900 + e.x / 60) * 3 : 0;
+    g.save(); g.translate(e.x, e.y + bob); g.scale(e.f, 1);
+    PAINTERS[e.t](g, e.s, e.c, 1);
+    g.restore();
+  }
+  g.save(); g.globalAlpha = 0.05;
+  g.fillStyle = g.createPattern(grain, "repeat"); g.fillRect(0, 0, PANEL_W, PANEL_H);
+  g.restore();
+}
+
+// Game state and loop.
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+const state = {
+  levelIdx: 0, level: null, score: 0, streak: 0, hints: HINTS_PER_LEVEL,
+  startedAt: 0, elapsed: 0, paused: false, done: false, sound: true,
+  ripples: [], hintPulse: null, transition: 0, completed: new Set(),
+  layout: null, hover: null,
+};
+let audio = null;
+function beep(freq, dur, type) {
+  if (!state.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), gn = audio.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.12, audio.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+    o.connect(gn).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+
+function startLevel(idx, keepScore) {
+  state.levelIdx = idx;
+  state.level = buildLevel(idx);
+  state.hints = HINTS_PER_LEVEL;
+  state.streak = 0; state.done = false; state.paused = false;
+  state.ripples = []; state.hintPulse = null; state.transition = performance.now();
+  state.startedAt = performance.now(); state.elapsed = 0;
+  if (!keepScore) state.score = 0;
+  $("levelName").textContent = "Postcard " + (idx + 1) + " of " + LEVELS.length + ": " + state.level.def.name;
+  $("resultOv").classList.remove("show");
+  $("pauseOv").classList.remove("show");
+  msg("Tap a difference on either postcard.");
+  renderLevelButtons(); updateHud();
+}
+function msg(t) { $("msg").textContent = t; }
+function foundCount() { return state.level.diffs.filter(d => d.found).length; }
+function updateHud() {
+  $("foundChip").innerHTML = "Found <b>" + foundCount() + "/" + state.level.diffs.length +
+    "</b>, " + (state.level.diffs.length - foundCount()) + " left";
+  $("scoreChip").textContent = "Score " + state.score;
+  $("hintBtn").textContent = "Hint (" + state.hints + ")";
+  $("hintBtn").disabled = state.hints <= 0 || state.done;
+}
+function renderLevelButtons() {
+  const nav = $("levels"); nav.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = (i + 1) + ". " + lv.name;
+    if (state.completed.has(i)) b.className = "done";
+    if (i === state.levelIdx) b.className += " now";
+    b.onclick = () => startLevel(i, true);
+    nav.appendChild(b);
+  });
+}
+
+// Layout: two postcard panels side by side, stacked on narrow screens.
+function computeLayout(w, h) {
+  const pad = 18, gap = 22;
+  const stacked = w < 760;
+  const availW = w - pad * 2, availH = h - pad * 2;
+  let pw, ph;
+  if (stacked) {
+    pw = Math.min(availW, (availH - gap) / 2 * PANEL_W / PANEL_H);
+    ph = pw * PANEL_H / PANEL_W;
+  } else {
+    pw = Math.min((availW - gap) / 2, availH * PANEL_W / PANEL_H);
+    ph = pw * PANEL_H / PANEL_W;
+  }
+  const totalW = stacked ? pw : pw * 2 + gap;
+  const totalH = stacked ? ph * 2 + gap : ph;
+  const x0 = (w - totalW) / 2, y0 = (h - totalH) / 2;
+  return { stacked, pw, ph, scale: pw / PANEL_W,
+    panels: stacked
+      ? [{ x: x0, y: y0 }, { x: x0, y: y0 + ph + gap }]
+      : [{ x: x0, y: y0 }, { x: x0 + pw + gap, y: y0 }] };
+}
+
+function drawPanel(g, level, elements, px, py, layout, t, side) {
+  const s = layout.scale;
+  g.save();
+  // Postcard frame with perforated stamp edge.
+  g.fillStyle = "#fdfdf8";
+  g.shadowColor = "rgba(23,63,53,.35)"; g.shadowBlur = 14; g.shadowOffsetY = 5;
+  g.beginPath(); g.roundRect(px - 10, py - 10, layout.pw + 20, layout.ph + 20, 10); g.fill();
+  g.shadowColor = "transparent";
+  g.strokeStyle = "#c9d6c8"; g.lineWidth = 1.5; g.setLineDash([4, 5]);
+  g.beginPath(); g.roundRect(px - 5, py - 5, layout.pw + 10, layout.ph + 10, 8); g.stroke();
+  g.setLineDash([]);
+  g.beginPath(); g.roundRect(px, py, layout.pw, layout.ph, 6); g.clip();
+  g.translate(px, py); g.scale(s, s);
+  drawScene(g, level, elements, t);
+  // Found markers pop in with a back ease, on both postcards.
+  for (const d of level.diffs) {
+    if (!d.found) continue;
+    const age = clamp((t - d.pop) / 380, 0, 1);
+    const r = 30 * easeBack(age) + 4 * Math.sin(t / 500);
+    g.strokeStyle = "#e4572e"; g.lineWidth = 5;
+    g.beginPath(); g.arc(d.x, d.y, r, 0, 7); g.stroke();
+    g.strokeStyle = "rgba(253,253,248,.9)"; g.lineWidth = 2;
+    g.beginPath(); g.arc(d.x, d.y, r + 4, 0, 7); g.stroke();
+  }
+  if (state.hintPulse && t - state.hintPulse.at < 1400) {
+    const d = state.hintPulse.d, k = (t - state.hintPulse.at) / 1400;
+    g.strokeStyle = "rgba(233,180,76," + (1 - k) + ")"; g.lineWidth = 6;
+    g.beginPath(); g.arc(d.x, d.y, 24 + 46 * easeOut(k), 0, 7); g.stroke();
+    g.beginPath(); g.arc(d.x, d.y, 30, 0, 7); g.stroke();
+  }
+  for (const r of state.ripples) {
+    if (r.side !== side) continue;
+    const k = (t - r.at) / 550; if (k > 1) continue;
+    g.strokeStyle = "rgba(38,70,83," + (0.75 * (1 - k)) + ")"; g.lineWidth = 4;
+    g.beginPath(); g.arc(r.x, r.y, 8 + 34 * easeOut(k), 0, 7); g.stroke();
+    g.strokeStyle = "rgba(228,87,46," + (0.9 * (1 - k)) + ")";
+    const m = 9;
+    g.beginPath();
+    g.moveTo(r.x - m, r.y - m); g.lineTo(r.x + m, r.y + m);
+    g.moveTo(r.x + m, r.y - m); g.lineTo(r.x - m, r.y + m); g.stroke();
+  }
+  g.restore();
+}
+
+function frame(t) {
+  const stage = $("stage").getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.max(320, stage.width), H = Math.max(320, stage.height);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#eef3ec"; ctx.fillRect(0, 0, W, H);
+  // Faint desk dots, quiet behind the postcards.
+  ctx.fillStyle = "rgba(23,63,53,.10)";
+  for (let x = 24; x < W; x += 44) for (let y = 24; y < H; y += 44) {
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill();
+  }
+  state.layout = computeLayout(W, H);
+  const slide = easeOut(clamp((t - state.transition) / 500, 0, 1));
+  ctx.save(); ctx.globalAlpha = slide;
+  ctx.translate(0, (1 - slide) * 26);
+  drawPanel(ctx, state.level, state.level.base,
+    state.layout.panels[0].x, state.layout.panels[0].y, state.layout, t, 0);
+  drawPanel(ctx, state.level, state.level.twin,
+    state.layout.panels[1].x, state.layout.panels[1].y, state.layout, t, 1);
+  ctx.restore();
+  if (!state.paused && !state.done) {
+    state.elapsed = (t - state.startedAt) / 1000;
+    const m = Math.floor(state.elapsed / 60), sec = Math.floor(state.elapsed % 60);
+    $("timeChip").textContent = m + ":" + String(sec).padStart(2, "0");
+  }
+  requestAnimationFrame(frame);
+}
+
+function tap(clientX, clientY) {
+  if (state.paused || state.done || !state.layout) return;
+  const rect = cv.getBoundingClientRect();
+  const x = clientX - rect.left, y = clientY - rect.top;
+  const L = state.layout;
+  for (let side = 0; side < 2; side++) {
+    const p = L.panels[side];
+    if (x < p.x || x > p.x + L.pw || y < p.y || y > p.y + L.ph) continue;
+    const gx = (x - p.x) / L.scale, gy = (y - p.y) / L.scale;
+    const hit = state.level.diffs.find(d => !d.found &&
+      Math.hypot(d.x - gx, d.y - gy) <= HIT_R);
+    if (hit) {
+      hit.found = true; hit.pop = performance.now();
+      state.streak += 1;
+      const gained = FIND_POINTS + (state.streak - 1) * 20;
+      state.score += gained;
+      beep(660 + state.streak * 60, 0.18, "triangle");
+      msg("Found one. +" + gained + " points" +
+        (state.streak > 1 ? ", streak x" + state.streak : "") + ".");
+      updateHud();
+      if (foundCount() === state.level.diffs.length) finishLevel();
+    } else {
+      state.streak = 0;
+      state.score = Math.max(0, state.score - MISS_PENALTY);
+      state.ripples.push({ x: gx, y: gy, side, at: performance.now() });
+      beep(180, 0.16, "sine");
+      msg("Not there. -" + MISS_PENALTY + " points, streak lost.");
+      updateHud();
+    }
+    return;
+  }
+}
+function finishLevel() {
+  state.done = true;
+  state.completed.add(state.levelIdx);
+  const timeBonus = Math.max(0, 300 - Math.floor(state.elapsed) * 2);
+  state.score += timeBonus;
+  beep(880, 0.3, "triangle"); setTimeout(() => beep(1174, 0.35, "triangle"), 160);
+  const last = state.levelIdx === LEVELS.length - 1;
+  $("resultTitle").textContent = last ? "All postcards solved" : "Postcard complete";
+  $("resultBody").textContent =
+    state.level.def.name + " solved in " + $("timeChip").textContent +
+    ". Time bonus +" + timeBonus + ". Score " + state.score + "." +
+    (last ? " Every twin postcard matches now. Play again any time." : "");
+  $("nextBtn").textContent = last ? "Back to first postcard" : "Next postcard";
+  updateHud(); renderLevelButtons();
+  setTimeout(() => $("resultOv").classList.add("show"), 650);
+}
+function useHint() {
+  if (state.hints <= 0 || state.done || state.paused) return;
+  const left = state.level.diffs.filter(d => !d.found);
+  if (!left.length) return;
+  state.hints -= 1; state.streak = 0;
+  state.hintPulse = { d: left[Math.floor(Math.random() * left.length)], at: performance.now() };
+  beep(990, 0.2, "sine");
+  msg("Hint: look inside the golden ring.");
+  updateHud();
+}
+
+cv.addEventListener("pointerdown", e => tap(e.clientX, e.clientY));
+$("hintBtn").onclick = useHint;
+$("guideBtn").onclick = () => $("guideOv").classList.add("show");
+$("guideClose").onclick = () => $("guideOv").classList.remove("show");
+$("pauseBtn").onclick = () => {
+  if (state.done) return;
+  state.paused = true; $("pauseOv").classList.add("show");
+};
+$("resumeBtn").onclick = () => {
+  state.paused = false;
+  state.startedAt = performance.now() - state.elapsed * 1000;
+  $("pauseOv").classList.remove("show");
+};
+$("soundBtn").onclick = () => {
+  state.sound = !state.sound;
+  $("soundBtn").textContent = state.sound ? "Sound on" : "Sound off";
+};
+$("nextBtn").onclick = () => startLevel((state.levelIdx + 1) % LEVELS.length, true);
+$("replayBtn").onclick = () => startLevel(state.levelIdx, true);
+window.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "h") useHint();
+  else if (k === "p") $("pauseBtn").click();
+  else if (k >= "1" && k <= "5") startLevel(Number(k) - 1, true);
+});
+
+// Screenshot mode for the entry dossier: ?shot=<level>&found=<n> renders a
+// real mid-game state with n markers already found.
+const params = new URLSearchParams(location.search);
+startLevel(clamp(Number(params.get("shot") || 0), 0, LEVELS.length - 1), false);
+if (params.has("shot")) state.transition = performance.now() - 1000;
+if (params.has("found")) {
+  const n = clamp(Number(params.get("found")), 0, state.level.diffs.length - 1);
+  state.level.diffs.slice(0, n).forEach(d => { d.found = true; d.pop = performance.now() - 1000; });
+  state.score = n * FIND_POINTS;
+  state.startedAt = performance.now() - 74000;
+  updateHud();
+}
+if (!params.has("shot")) $("guideOv").classList.add("show");
+requestAnimationFrame(frame);
+// Test hook: lets a headless check drive real taps through the same path.
+window.__twin = { state, tap, startLevel, buildLevel, LEVELS };
+</script>
+</body>
+</html>
