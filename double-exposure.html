@@ -7,83 +7,57 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; }
-  body {
-    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-    background: #17130f; color: #f3ead9;
-    background-image: radial-gradient(1200px 600px at 50% -10%, #2c2115 0%, #17130f 60%);
-  }
-  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 14px 8px; gap: 8px; }
-  header { display: flex; align-items: center; gap: 14px; min-height: 54px; }
+  body { font-family: "Baloo 2", "Avenir Next Rounded", "Segoe UI", system-ui, sans-serif; background: #19b5d6; color: #12314a; }
+  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 14px;
+    background: linear-gradient(90deg, #ffd23f, #ffb703 55%, #ff8fab); box-shadow: 0 3px 0 rgba(18,49,74,.18); z-index: 3; }
   .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-  h1 {
-    font-family: Georgia, "Times New Roman", serif; font-weight: 700;
-    font-size: clamp(22px, 2.9vw, 36px); letter-spacing: .5px; white-space: nowrap; color: #f7efdd;
-  }
-  h1 .x { color: #e2483d; }
-  #sceneName { font-size: clamp(13px, 1.6vw, 18px); color: #c9b48c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #sceneName b { color: #f3ead9; font-weight: 600; }
+  h1 { font-weight: 900; font-size: clamp(22px, 2.6vw, 34px); letter-spacing: .2px; white-space: nowrap; color: #12314a;
+    text-shadow: 2px 2px 0 #fff; }
+  h1 .x { color: #e63946; }
+  #sceneName { display: none; font-size: clamp(13px, 1.4vw, 17px); font-weight: 700; color: #5a3a00; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sceneName b { color: #12314a; }
   .spacer { flex: 1; }
-  #foundChip {
-    background: #e2483d; color: #fff7ea; border-radius: 999px;
-    padding: 8px 20px; font-weight: 800; font-size: clamp(17px, 2.2vw, 26px);
-    letter-spacing: .4px; box-shadow: 0 4px 18px rgba(226,72,61,.45); white-space: nowrap;
-  }
-  #foundChip small { font-weight: 600; opacity: .85; font-size: .62em; letter-spacing: 1.5px; text-transform: uppercase; margin-right: 8px; }
-  .stat { text-align: center; min-width: 64px; }
-  .stat .v { font-size: clamp(16px, 2vw, 22px); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .stat .k { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #a68f66; }
-  button {
-    font: inherit; cursor: pointer; border: 1px solid #4a3a26; background: #241b12; color: #f3ead9;
-    border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 15px; white-space: nowrap;
-  }
-  button:hover { background: #31241a; }
-  button:active { transform: translateY(1px); }
-  #hintBtn { background: #e9a13b; border-color: #e9a13b; color: #2a1a05; }
-  main { flex: 1; display: flex; gap: 14px; min-height: 0; }
-  .print {
-    flex: 1; position: relative; background: #f6efdf; border-radius: 6px;
-    padding: 12px 12px 30px; box-shadow: 0 18px 50px rgba(0,0,0,.55);
-    display: flex; flex-direction: column; min-width: 0;
-  }
-  .print canvas { flex: 1; width: 100%; min-height: 0; border-radius: 3px; cursor: crosshair; touch-action: manipulation; background: #ddd; }
-  .caption {
-    position: absolute; left: 0; right: 0; bottom: 4px; text-align: center;
-    font-family: Georgia, serif; font-style: italic; color: #5c4a30; font-size: 15px;
-  }
-  .sprockets { position: absolute; top: 0; bottom: 0; width: 0; }
-  footer { display: flex; align-items: center; gap: 8px; min-height: 46px; overflow-x: auto; scrollbar-width: none; }
+  #foundChip { background: #e63946; color: #fff; border: 4px solid #fff; border-radius: 999px;
+    padding: 4px 24px; font-weight: 900; font-size: clamp(22px, 3vw, 36px); white-space: nowrap;
+    box-shadow: 0 5px 0 rgba(18,49,74,.35); }
+  #foundChip small { font-size: .5em; letter-spacing: 2px; text-transform: uppercase; margin-right: 10px; color: #ffe9a8; }
+  .stat { text-align: center; min-width: 62px; background: rgba(255,255,255,.75); border-radius: 14px; padding: 2px 8px; }
+  .stat .v { font-size: clamp(17px, 2vw, 24px); font-weight: 900; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #7a5a00; font-weight: 800; }
+  button { font: inherit; cursor: pointer; border: 3px solid #12314a; background: #fff; color: #12314a;
+    border-radius: 999px; padding: 7px 16px; font-weight: 900; font-size: 15px; white-space: nowrap;
+    box-shadow: 0 3px 0 #12314a; }
+  button:hover { background: #fff3c4; } button:active { transform: translateY(2px); box-shadow: none; }
+  #hintBtn { background: #06d6a0; }
+  main { flex: 1; display: flex; gap: 6px; min-height: 0; background: #fff; }
+  .print { flex: 1; position: relative; min-width: 0; overflow: hidden; }
+  .print canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: manipulation; }
+  .caption { position: absolute; left: 12px; bottom: 10px; background: rgba(255,255,255,.92); color: #12314a;
+    font-weight: 900; font-size: 16px; padding: 4px 14px; border-radius: 999px; border: 3px solid #12314a; pointer-events: none; }
+  footer { display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 5px 12px; overflow-x: auto;
+    scrollbar-width: none; background: #e8fbff; }
   footer::-webkit-scrollbar { display: none; }
-  .lvl {
-    flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0;
-    padding: 5px 12px; border-radius: 10px; line-height: 1.15;
-  }
-  .lvl .n { font-weight: 800; font-size: 16px; }
-  .lvl .t { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: #a68f66; }
-  .lvl.on { background: #e2483d; border-color: #e2483d; color: #fff7ea; }
-  .lvl.on .t { color: #ffd9c9; }
-  .lvl .stars { color: #e9a13b; font-size: 11px; letter-spacing: 2px; min-height: 13px; }
-  .overlay {
-    position: fixed; inset: 0; background: rgba(16,11,7,.72); display: none;
-    align-items: center; justify-content: center; z-index: 10; padding: 18px;
-  }
+  .lvl { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 8px; line-height: 1.1; }
+  .lvl .n { font-weight: 900; font-size: 19px; }
+  .lvl .t { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #5a7a8a; font-weight: 800; }
+  .lvl.on { background: #118ab2; color: #fff; } .lvl.on .t { color: #caf0f8; }
+  .lvl .stars { color: #ffb703; font-size: 11px; letter-spacing: 0; } @media (max-width: 1350px) { .lvl .t { display: none; } }
+  .overlay { position: fixed; inset: 0; background: rgba(18,49,74,.45); display: none;
+    align-items: center; justify-content: center; z-index: 10; padding: 18px; }
   .overlay.show { display: flex; }
-  .card {
-    background: #f6efdf; color: #2c2115; border-radius: 10px; max-width: 520px; width: 100%;
-    padding: 30px 34px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.6);
-  }
-  .card h2 { font-family: Georgia, serif; font-size: 34px; margin-bottom: 10px; }
-  .card p { font-size: 16px; line-height: 1.55; color: #55432c; margin-bottom: 14px; text-align: left; }
+  .card { background: #fff; color: #12314a; border: 4px solid #12314a; border-radius: 26px; max-width: 540px; width: 100%;
+    padding: 30px 36px; text-align: center; box-shadow: 0 10px 0 rgba(18,49,74,.4); }
+  .card h2 { font-size: 38px; font-weight: 900; margin-bottom: 10px; }
+  .card p { font-size: 17px; line-height: 1.55; color: #33566e; margin-bottom: 14px; text-align: left; }
   .card p.c { text-align: center; }
-  .card .big { font-size: 44px; font-weight: 800; color: #e2483d; margin: 6px 0; }
-  .card button { background: #e2483d; border-color: #e2483d; color: #fff7ea; font-size: 17px; padding: 12px 26px; border-radius: 999px; }
-  kbd { background: #e7dbc2; border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 13px; }
+  .card .big { font-size: 50px; font-weight: 900; color: #ffb703; margin: 6px 0; text-shadow: 2px 2px 0 #12314a; }
+  .card button { background: #e63946; color: #fff; font-size: 19px; padding: 12px 30px; }
+  kbd { background: #e8fbff; border: 2px solid #b8d8e8; border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 13px; }
   @media (max-width: 720px) {
-    #wrap { padding: 8px 8px 6px; }
-    header { flex-wrap: wrap; min-height: 0; gap: 8px; }
-    .stat { min-width: 52px; }
-    main { flex-direction: column; gap: 10px; }
-    .print { padding: 8px 8px 24px; }
-    #sceneName { display: none; }
+    header { flex-wrap: wrap; min-height: 0; gap: 7px; padding: 6px 8px; }
+    .stat { min-width: 50px; } main { flex-direction: column; gap: 5px; }
+    #sceneName { display: none; } .caption { font-size: 13px; }
   }
 </style>
 </head>
@@ -113,8 +87,8 @@
 <div class="overlay" id="guideOv">
   <div class="card">
     <h2>How to play</h2>
-    <p>Two prints of the same scene, developed twice. Somewhere between the darkroom trays, a few details changed.</p>
-    <p>Tap or click a difference on either print. Found differences get a red ring on both. A wrong tap costs 25 points and breaks your streak.</p>
+    <p>Two bright copies of the same scene. A few details changed between them.</p>
+    <p>Tap or click a difference on either side. Found differences get a big red ring on both. A wrong tap costs 25 points and breaks your streak.</p>
     <p>Hints are limited and shrink as levels get harder. Finish under par with few mistakes to earn three stars.</p>
     <p class="c"><kbd>H</kbd> hint &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>1</kbd> to <kbd>9</kbd>, <kbd>0</kbd> level</p>
     <button id="guideClose" type="button">Start looking</button>
@@ -126,14 +100,14 @@
     <h2 id="resTitle">Print developed</h2>
     <div class="big" id="resStars"></div>
     <p class="c" id="resLine"></p>
-    <button id="resNext" type="button">Next print</button>
+    <button id="resNext" type="button">Next scene</button>
   </div>
 </div>
 
 <div class="overlay" id="pauseOv">
   <div class="card">
     <h2>Paused</h2>
-    <p class="c">The prints are drying. Take your time.</p>
+    <p class="c">Take a breather. The scene is waiting.</p>
     <button id="pauseClose" type="button">Keep looking</button>
   </div>
 </div>
@@ -144,38 +118,38 @@
 const SCENE_W = 680, SCENE_H = 640;
 const MISS_PENALTY = 25, FIND_BASE = 100, STREAK_STEP = 15, HINT_COST = 40;
 const LEVELS = [
-  { name:"Beach Morning", tag:"Easy",   diffs:4,  density:16, hints:4, par:60,  backdrop:"sea",
-    sky:["#9fd8ef","#f7d9a8"], ground:"#f0cd8a", ground2:"#e0aa63", ink:"#5b3a22",
+  { name:"Beach Morning", tag:"Easy",   diffs:4,  density:22, hints:4, par:60,  backdrop:"sea",
+    sky:["#00b4d8","#90e0ef"], ground:"#ffe29a", ground2:"#ffb703", ink:"#0077b6",
     pool:["sun","cloud","boat","umbrella","shell","crab","bird","palm"] },
-  { name:"Farm Lane", tag:"Easy",   diffs:5,  density:26, hints:4, par:75,  backdrop:"hills",
-    sky:["#cfe8c8","#8fc98f"], ground:"#7fae56", ground2:"#5d8a3e", ink:"#33451f",
+  { name:"Farm Lane", tag:"Easy",   diffs:5,  density:34, hints:4, par:75,  backdrop:"hills",
+    sky:["#4cc9f0","#caf0f8"], ground:"#80ed99", ground2:"#38b000", ink:"#1b7a43",
     pool:["barn","tree","cow","sun","cloud","flower","fence","bird"] },
-  { name:"City Crossing", tag:"Gentle", diffs:5, density:32, hints:3, par:90, backdrop:"city",
-    sky:["#cfd8e6","#93a7c4"], ground:"#6b7280", ground2:"#4b5563", ink:"#232a35",
+  { name:"City Crossing", tag:"Gentle", diffs:5, density:40, hints:3, par:90, backdrop:"city",
+    sky:["#4895ef","#b8f1ff"], ground:"#8d99ae", ground2:"#5a6b84", ink:"#4361ee",
     pool:["building","car","lamp","tree","person","cloud","sign","bird"] },
-  { name:"Forest Camp", tag:"Gentle", diffs:6, density:34, hints:3, par:100, backdrop:"forest",
-    sky:["#f7d9a8","#e8a56b"], ground:"#4e6b3a", ground2:"#38502a", ink:"#26331c",
-    pool:["tent","pine","campfire","mushroom","owl","moon","star","fox"] },
-  { name:"Underwater Reef", tag:"Medium", diffs:6, density:36, hints:3, par:110, backdrop:"reef",
-    sky:["#7fd4d9","#1d6f8e"], ground:"#e8d29a", ground2:"#c9a86a", ink:"#0f3d52",
+  { name:"Forest Camp", tag:"Gentle", diffs:6, density:42, hints:3, par:100, backdrop:"forest",
+    sky:["#ffd60a","#ff9e00"], ground:"#57cc99", ground2:"#22577a", ink:"#1b7a43",
+    pool:["tent","pine","campfire","mushroom","owl","sun","flower","fox"] },
+  { name:"Underwater Reef", tag:"Medium", diffs:6, density:46, hints:3, par:110, backdrop:"reef",
+    sky:["#00f5d4","#00bbf9"], ground:"#fee440", ground2:"#f15bb5", ink:"#0077b6",
     pool:["fish","turtle","coral","shell","starfish","bubble","seaweed","crab"] },
-  { name:"Bakery Window", tag:"Medium", diffs:7, density:42, hints:3, par:120, backdrop:"interior",
-    sky:["#f3ddba","#e0b57e"], ground:"#a9713f", ground2:"#7d4f28", ink:"#4a2d16",
+  { name:"Bakery Window", tag:"Medium", diffs:7, density:50, hints:3, par:120, backdrop:"interior",
+    sky:["#ffe5ec","#ffc2d1"], ground:"#ff8fab", ground2:"#fb6f92", ink:"#c9184a",
     pool:["cake","bread","jar","lamp","cat","plant","cup","clock"] },
-  { name:"Harbor Dusk", tag:"Tricky", diffs:7, density:44, hints:2, par:130, backdrop:"sea",
-    sky:["#f6a56b","#7a4a7e"], ground:"#3d5a73", ground2:"#2a4257", ink:"#2a1e33",
-    pool:["boat","lighthouse","gull","lantern","barrel","house","moon","star"] },
-  { name:"Snowy Village", tag:"Tricky", diffs:8, density:46, hints:2, par:145, backdrop:"snow",
-    sky:["#2e3a5c","#5a6fa3"], ground:"#eef2f7", ground2:"#cdd9e8", ink:"#26314a",
-    pool:["house","pine","snowman","lamp","moon","star","sled","fox"] },
-  { name:"Night Market", tag:"Hard", diffs:9, density:54, hints:2, par:160, backdrop:"market",
-    sky:["#3a2a52","#7a3a5c"], ground:"#5c3a2e", ground2:"#40271e", ink:"#2a1a2e",
+  { name:"Harbor Noon", tag:"Tricky", diffs:7, density:54, hints:2, par:130, backdrop:"sea",
+    sky:["#ff9e00","#ffd60a"], ground:"#00b4d8", ground2:"#0077b6", ink:"#023e8a",
+    pool:["boat","lighthouse","gull","lantern","barrel","house","sun","cloud"] },
+  { name:"Snowy Village", tag:"Tricky", diffs:8, density:56, hints:2, par:145, backdrop:"snow",
+    sky:["#48cae4","#caf0f8"], ground:"#ffffff", ground2:"#ade8f4", ink:"#0077b6",
+    pool:["house","pine","snowman","lamp","sun","star","sled","fox"] },
+  { name:"Sunny Market", tag:"Hard", diffs:9, density:64, hints:2, par:160, backdrop:"market",
+    sky:["#ffbe0b","#ff7b00"], ground:"#e36414", ground2:"#9a3412", ink:"#7f1d1d",
     pool:["stall","lantern","person","jar","cat","sign","umbrella","plant"] },
-  { name:"Festival Finale", tag:"Expert", diffs:10, density:64, hints:1, par:180, backdrop:"festival",
-    sky:["#2a2350","#8e3a6b"], ground:"#4a2e4e", ground2:"#33203a", ink:"#1e1830",
+  { name:"Festival Finale", tag:"Expert", diffs:10, density:76, hints:1, par:180, backdrop:"festival",
+    sky:["#ff5d8f","#ffbe0b"], ground:"#8338ec", ground2:"#5a189a", ink:"#3a0ca3",
     pool:["ferris","tent","balloon","lantern","person","star","firework","stall"] },
 ];
-const PALETTE = ["#e2483d","#e9a13b","#3e7cb1","#5da85f","#8e5ea2","#e77fa2","#2a9d8f","#f2e3c6","#7a4a2e","#33415c"];
+const PALETTE = ["#e63946","#ffbe0b","#118ab2","#06d6a0","#8338ec","#ff5d8f","#00b4d8","#ffffff","#fb8500","#073b4c"];
 const SKY_TYPES = new Set(["sun","moon","cloud","bird","gull","balloon","star","firework","bubble","owl"]);
 const MID_TYPES = new Set(["boat","barn","building","tent","ferris","lighthouse","house","stall","pine","tree","palm","car","umbrella","fish","turtle"]);
 
@@ -265,10 +239,56 @@ function drawBackdrop(ctx, L) {
     for (let i = 0; i < 14; i++) { const y = horizon + 22 + i * 14, x = (i * 211) % 700; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 26, y - 7, x + 52, y); ctx.stroke(); }
     ctx.restore();
   }
-  // warm light wash + vignette
+  drawDeco(ctx, L);
+  // bright light wash
   const wash = ctx.createRadialGradient(SCENE_W * 0.72, SCENE_H * 0.2, 60, SCENE_W * 0.5, SCENE_H * 0.55, 620);
-  wash.addColorStop(0, "rgba(255,214,150,.28)"); wash.addColorStop(0.7, "rgba(0,0,0,0)"); wash.addColorStop(1, "rgba(30,16,8,.30)");
+  wash.addColorStop(0, "rgba(255,255,255,.30)"); wash.addColorStop(0.7, "rgba(255,255,255,0)"); wash.addColorStop(1, "rgba(255,255,255,.12)");
   ctx.fillStyle = wash; ctx.fillRect(0, 0, SCENE_W, SCENE_H);
+}
+
+
+function drawDeco(ctx, L) {
+  const r = rng(9001), horizon = SCENE_H * 0.63;
+  ctx.save();
+  if (L.backdrop === "reef" || L.backdrop === "interior") { /* no sky deco indoors or underwater */ }
+  else {
+  for (let i = 0; i < 6; i++) {
+    const x = 60 + i * 118 + (i * 37) % 40, y = 44 + (i * 53) % 90, k = 0.8 + (i % 3) * 0.35;
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    [[-30,8,22],[0,-8,30],[32,8,23]].forEach(([dx,dy,rad]) => { ctx.beginPath(); ctx.arc(x + dx*k, y + dy*k, rad*k, 0, 7); ctx.fill(); });
+  }
+  // sun rays top corner
+  ctx.fillStyle = "rgba(255,240,160,.95)"; ctx.beginPath(); ctx.arc(SCENE_W - 64, 62, 40, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(255,214,64,.9)"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(SCENE_W - 64 + Math.cos(a)*50, 62 + Math.sin(a)*50);
+    ctx.lineTo(SCENE_W - 64 + Math.cos(a)*68, 62 + Math.sin(a)*68); ctx.stroke(); }
+  }
+  // bunting strings on market / festival / city
+  if (["market","festival","city"].includes(L.backdrop)) {
+    const cols = ["#e63946","#ffbe0b","#06d6a0","#118ab2","#ff5d8f","#8338ec"];
+    for (const top of [18, 86]) {
+      ctx.strokeStyle = "rgba(18,49,74,.65)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-10, top); ctx.quadraticCurveTo(SCENE_W/2, top + 74, SCENE_W + 10, top); ctx.stroke();
+      for (let i = 0; i < 13; i++) { const t = i / 12, x = t * SCENE_W;
+        const y = top + 2 * (1 - t) * t * 74 + 4;
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.beginPath(); ctx.moveTo(x - 15, y); ctx.lineTo(x + 15, y); ctx.lineTo(x, y + 34); ctx.closePath(); ctx.fill(); }
+    }
+  }
+  // ground confetti: flowers, pebbles, sparkles everywhere
+  const cols = ["#ffffff","#ffe45e","#ff5d8f","#06d6a0","#ffbe0b"];
+  for (let i = 0; i < 90; i++) {
+    const x = r() * SCENE_W, y = horizon + 14 + r() * (SCENE_H - horizon - 24);
+    ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); ctx.arc(x, y, 3 + r() * 5, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // grass / wave strokes on the ground band
+  ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  for (let i = 0; i < 26; i++) { const x = r() * SCENE_W, y = horizon + 26 + r() * (SCENE_H - horizon - 40);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 14, y - 9, x + 28, y); ctx.stroke(); }
+  ctx.restore();
 }
 
 const DRAW = {
@@ -326,7 +346,8 @@ const DRAW = {
 function drawElement(ctx, e) {
   if (e.gone) return;
   ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.s * e.flip, e.s);
-  if (e.zone === 2) { ctx.fillStyle = "rgba(40,24,12,.22)"; ctx.beginPath(); ctx.ellipse(0, 46, 44, 10, 0, 0, 7); ctx.fill(); }
+  if (e.zone === 2) { ctx.fillStyle = "rgba(18,49,74,.20)"; ctx.beginPath(); ctx.ellipse(0, 48, 46, 11, 0, 0, 7); ctx.fill(); }
+  ctx.shadowColor = "rgba(18,49,74,.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
   (DRAW[e.type] || DRAW.flower)(ctx, e);
   ctx.restore();
 }
@@ -367,9 +388,9 @@ function startLevel(i) {
   state.elapsed = 0; state.startedAt = performance.now(); state.done = false; state.paused = false;
   state.ripples = []; state.hintDiff = null; state.transitionAt = performance.now();
   const L = LEVELS[i];
-  $("sceneName").innerHTML = `<b>Level ${i + 1} - ${L.name}</b> &nbsp;${L.tag} &nbsp;par ${fmtTime(L.par)}`;
-  $("capL").textContent = `${L.name}, first print`;
-  $("capR").textContent = `${L.name}, second print`;
+  $("sceneName").innerHTML = `<b>Lv ${i + 1} ${L.name}</b>`;
+  $("capL").textContent = `${L.name} - left`;
+  $("capR").textContent = `${L.name} - right`;
   $("resultOv").classList.remove("show"); $("pauseOv").classList.remove("show");
   renderLevels(); updateHud();
 }
@@ -419,10 +440,10 @@ function finishLevel() {
   state.stars[state.level] = Math.max(state.stars[state.level] || 0, stars);
   localStorage.setItem("double-exposure-stars", JSON.stringify(state.stars));
   beep(784, 0.2, "triangle", 0.1); setTimeout(() => beep(988, 0.26, "triangle", 0.1), 140);
-  $("resTitle").textContent = state.level === LEVELS.length - 1 ? "Full roll developed" : "Print developed";
+  $("resTitle").textContent = state.level === LEVELS.length - 1 ? "Festival cleared!" : "Scene cleared!";
   $("resStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   $("resLine").textContent = `${L.name} solved in ${fmtTime(state.elapsed)} with ${state.mistakes} wrong taps. Time bonus +${timeBonus}. Score ${state.score}.`;
-  $("resNext").textContent = state.level === LEVELS.length - 1 ? "Play again from level 1" : "Next print";
+  $("resNext").textContent = state.level === LEVELS.length - 1 ? "Play again from level 1" : "Next scene";
   renderLevels(); updateHud();
   setTimeout(() => $("resultOv").classList.add("show"), 650);
 }
@@ -446,7 +467,7 @@ function drawPanel(cv, elements, now) {
   const { w, h } = fitCanvas(cv), ctx = cv.getContext("2d");
   const scale = Math.max(w / SCENE_W, h / SCENE_H);
   const ox = (w - SCENE_W * scale) / 2, oy = (h - SCENE_H * scale) / 2;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#20180f"; ctx.fillRect(0, 0, w, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
   const tAge = (now - state.transitionAt) / 450;
   const slide = tAge < 1 ? (1 - easeOutBack(clamp(tAge, 0, 1))) * 26 : 0;
   ctx.setTransform(scale, 0, 0, scale, ox, oy + slide);
@@ -454,22 +475,27 @@ function drawPanel(cv, elements, now) {
   drawBackdrop(ctx, LEVELS[state.level]);
   elements.forEach(e => drawElement(ctx, e));
   if (!grainPattern) grainPattern = ctx.createPattern(makeGrain(), "repeat");
-  ctx.globalAlpha = 0.5; ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, SCENE_W, SCENE_H); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.22; ctx.fillStyle = grainPattern; ctx.fillRect(0, 0, SCENE_W, SCENE_H); ctx.globalAlpha = 1;
   // markers
   for (const d of state.scene.diffs) {
     if (!d.found) continue;
     const age = (now - d.foundAt) / 380, pop = easeOutBack(clamp(age, 0, 1));
     ctx.save(); ctx.translate(d.x, d.y); ctx.scale(pop, pop);
-    ctx.strokeStyle = "#e2483d"; ctx.lineWidth = 7;
-    ctx.shadowColor = "rgba(226,72,61,.8)"; ctx.shadowBlur = 14;
-    ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.stroke();
-    ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,247,234,.95)"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, 0, 47, 0, 7); ctx.stroke();
+    ctx.shadowColor = "rgba(18,49,74,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 17;
+    ctx.beginPath(); ctx.arc(0, 0, 44, 0, 7); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "#e63946"; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(0, 0, 44, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#06d6a0"; ctx.beginPath(); ctx.arc(34, -34, 17, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(34, -34, 17, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(26, -34); ctx.lineTo(32, -27); ctx.lineTo(43, -41); ctx.stroke();
     ctx.restore();
   }
   if (state.hintDiff && now - state.hintAt < 2600) {
     const p = 0.5 + 0.5 * Math.sin((now - state.hintAt) / 160);
-    ctx.save(); ctx.strokeStyle = `rgba(233,161,59,${0.45 + p * 0.55})`; ctx.lineWidth = 6;
+    ctx.save(); ctx.strokeStyle = `rgba(255,190,11,${0.55 + p * 0.45})`; ctx.lineWidth = 9;
     ctx.setLineDash([12, 9]); ctx.lineDashOffset = -(now / 24) % 42;
     ctx.beginPath(); ctx.arc(state.hintDiff.x, state.hintDiff.y, 52 + p * 10, 0, 7); ctx.stroke(); ctx.restore();
   }
