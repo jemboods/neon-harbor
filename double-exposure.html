@@ -54,6 +54,30 @@
   .card .big { font-size: 50px; font-weight: 900; color: #ffb703; margin: 6px 0; text-shadow: 2px 2px 0 #12314a; }
   .card button { background: #e63946; color: #fff; font-size: 19px; padding: 12px 30px; }
   kbd { background: #e8fbff; border: 2px solid #b8d8e8; border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 13px; }
+  .lvl.locked { opacity: .45; cursor: not-allowed; background: #d7e6ee; }
+  .lvl.done-lvl { background: #c8f7dc; }
+  #startOv { background: linear-gradient(135deg, #00b4d8 0%, #06d6a0 45%, #ffbe0b 100%); padding: 0; }
+  .start-card { width: min(1120px, 96vw); max-height: 96vh; overflow-y: auto; background: rgba(255,255,255,.96);
+    border: 5px solid #12314a; border-radius: 34px; box-shadow: 0 14px 0 rgba(18,49,74,.35);
+    padding: clamp(18px,3vh,34px) clamp(20px,4vw,48px); text-align: center; }
+  .start-card h2 { font-size: clamp(40px,6vw,72px); font-weight: 900; line-height: 1; text-shadow: 3px 3px 0 #ffd23f; }
+  .start-card h2 .x { color: #e63946; }
+  .start-sub { font-size: clamp(16px,2vw,21px); font-weight: 800; color: #33566e; margin: 8px 0 18px; }
+  .name-row { display: flex; gap: 10px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+  #playerName { font: inherit; font-size: clamp(20px,2.6vw,28px); font-weight: 900; text-align: center;
+    border: 4px solid #12314a; border-radius: 999px; padding: 10px 22px; width: min(380px,80vw); color: #12314a; background: #fff8dc; }
+  #diceBtn { font-size: 28px; padding: 6px 20px; background: #8338ec; color: #fff; }
+  #startBtn { display: block; margin: 18px auto 6px; background: #e63946; color: #fff;
+    font-size: clamp(24px,3.4vw,36px); padding: 14px 54px; border-width: 4px; box-shadow: 0 6px 0 #12314a; }
+  .board { margin: 16px auto 2px; max-width: 640px; background: #e8fbff; border: 4px solid #12314a; border-radius: 22px; padding: 12px 18px; }
+  .board h3 { font-size: 24px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .board table { width: 100%; border-collapse: collapse; font-size: clamp(14px,1.8vw,18px); font-weight: 800; }
+  .board td, .board th { padding: 4px 6px; text-align: left; }
+  .board td.num, .board th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .board tr.me td { background: #ffe45e; border-radius: 8px; }
+  .board .house { color: #5a7a8a; font-size: .82em; }
+  #guideCount { font-size: 64px; font-weight: 900; color: #e63946; line-height: 1; }
+  #playerChip { background: rgba(255,255,255,.85); border-radius: 999px; padding: 5px 16px; font-weight: 900; white-space: nowrap; }
   @media (max-width: 720px) {
     header { flex-wrap: wrap; min-height: 0; gap: 7px; padding: 6px 8px; }
     .stat { min-width: 50px; } main { flex-direction: column; gap: 5px; }
@@ -69,6 +93,7 @@
       <div id="sceneName"></div>
     </div>
     <div class="spacer"></div>
+    <div id="playerChip">Player</div>
     <div id="foundChip"><small>Found</small><span id="foundNum">0 / 4</span></div>
     <div class="stat"><div class="v" id="timer">0:00</div><div class="k">Time</div></div>
     <div class="stat"><div class="v" id="score">0</div><div class="k">Score</div></div>
@@ -84,14 +109,29 @@
   <footer id="levels"></footer>
 </div>
 
+<div class="overlay show" id="startOv">
+  <div class="start-card">
+    <h2>Double <span class="x">Exposure</span></h2>
+    <div class="start-sub">Spot the difference across 10 pictures, easy to expert. 3 minutes each level.</div>
+    <div class="name-row">
+      <input id="playerName" maxlength="18" placeholder="Your player name" autocomplete="off">
+      <button id="diceBtn" type="button" title="Random name">&#127922;</button>
+    </div>
+    <button id="startBtn" type="button">Start to play</button>
+    <div class="board"><h3>Leaderboard</h3><div id="startBoard"></div></div>
+  </div>
+</div>
+
 <div class="overlay" id="guideOv">
   <div class="card">
     <h2>How to play</h2>
     <p>Two bright copies of the same scene. A few details changed between them.</p>
     <p>Tap or click a difference on either side. Found differences get a big red ring on both. A wrong tap costs 25 points and breaks your streak.</p>
     <p>Hints are limited and shrink as levels get harder. Finish under par with few mistakes to earn three stars.</p>
-    <p class="c"><kbd>H</kbd> hint &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>1</kbd> to <kbd>9</kbd>, <kbd>0</kbd> level</p>
-    <button id="guideClose" type="button">Start looking</button>
+    <p>Levels unlock one by one: finish a picture to open the next. You have 3 minutes per level. Score grows with every find, fast finishes and clean play.</p>
+    <p class="c"><kbd>H</kbd> hint &nbsp; <kbd>P</kbd> pause</p>
+    <div id="guideCount">5</div>
+    <button id="guideClose" type="button">Skip, start now</button>
   </div>
 </div>
 
@@ -100,7 +140,17 @@
     <h2 id="resTitle">Print developed</h2>
     <div class="big" id="resStars"></div>
     <p class="c" id="resLine"></p>
+    <div class="board"><h3>Leaderboard</h3><div id="resBoard"></div></div>
     <button id="resNext" type="button">Next scene</button>
+  </div>
+</div>
+
+<div class="overlay" id="failOv">
+  <div class="card">
+    <h2>Time up!</h2>
+    <p class="c" id="failLine"></p>
+    <div class="board"><h3>Leaderboard</h3><div id="failBoard"></div></div>
+    <button id="failRetry" type="button">Retry this level</button>
   </div>
 </div>
 
@@ -117,6 +167,15 @@
 /* Double Exposure: procedural spot the difference. Scene data first, pixels second. */
 const SCENE_W = 680, SCENE_H = 640;
 const MISS_PENALTY = 25, FIND_BASE = 100, STREAK_STEP = 15, HINT_COST = 40;
+const LEVEL_TIME = 180, COMPLETE_BASE = 300, GUIDE_SECONDS = 5;
+const RANDOM_NAMES = ["PixelPanda","TurboTurtle","SassyOtter","CosmicCat","BraveBanana","LuckyLlama","MightyMango","ZippyZebra","HappyHippo","CleverCobra","SunnySloth","RapidRaccoon","GoldenGecko","BouncyBear","WittyWalrus","JollyJaguar"];
+const HOUSE_BOARD = [
+  { name:"Nova", score: 9840, levels: 10, date:"house" },
+  { name:"Kiko", score: 8120, levels: 9, date:"house" },
+  { name:"Marta", score: 6450, levels: 8, date:"house" },
+  { name:"Bimo", score: 4310, levels: 6, date:"house" },
+  { name:"Sari", score: 2680, levels: 4, date:"house" },
+];
 const LEVELS = [
   { name:"Beach Morning", tag:"Easy",   diffs:4,  density:22, hints:4, par:60,  backdrop:"sea",
     sky:["#00b4d8","#90e0ef"], ground:"#ffe29a", ground2:"#ffb703", ink:"#0077b6",
@@ -367,6 +426,8 @@ const state = {
   startedAt: 0, elapsed: 0, paused: false, done: false, ripples: [], hintAt: 0, hintDiff: null,
   transitionAt: 0, stars: JSON.parse(localStorage.getItem("double-exposure-stars") || "[]"),
   sound: true, audio: null,
+  playerName: localStorage.getItem("double-exposure-name") || "",
+  unlocked: 0, completed: new Set(), levelStartScore: 0, playing: false, guideTimer: null,
 };
 function beep(freq, dur = 0.12, type = "sine", gain = 0.08) {
   if (!state.sound) return;
@@ -381,8 +442,48 @@ function beep(freq, dur = 0.12, type = "sine", gain = 0.08) {
 }
 function fmtTime(s) { return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
 
+function loadBoard() {
+  let rows = [];
+  try { rows = JSON.parse(localStorage.getItem("double-exposure-board") || "[]"); } catch (_) {}
+  return [...HOUSE_BOARD, ...rows].sort((a, b) => b.score - a.score).slice(0, 8);
+}
+function renderBoard(elId) {
+  const rows = loadBoard();
+  const html = "<table><tr><th>#</th><th>Player</th><th class=num>Levels</th><th class=num>Score</th><th>Date</th></tr>" +
+    rows.map((r, i) => `<tr class="${r.name === state.playerName && r.date !== "house" ? "me" : ""}"><td>${i + 1}</td><td>${r.name}${r.date === "house" ? ' <span class=house>(house)</span>' : ""}</td><td class=num>${r.levels}/10</td><td class=num>${r.score}</td><td>${r.date}</td></tr>`).join("") + "</table>";
+  $(elId).innerHTML = html;
+}
+function saveBoard() {
+  let rows = [];
+  try { rows = JSON.parse(localStorage.getItem("double-exposure-board") || "[]"); } catch (_) {}
+  const today = new Date().toISOString().slice(0, 10);
+  const entry = { name: state.playerName, score: state.score, levels: state.completed.size, date: today };
+  const ix = rows.findIndex(r => r.name === state.playerName && r.date === today);
+  if (ix >= 0) { if (entry.score >= rows[ix].score) rows[ix] = entry; } else rows.push(entry);
+  localStorage.setItem("double-exposure-board", JSON.stringify(rows.slice(-30)));
+}
+function randomName() { return RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)] + Math.floor(Math.random() * 90 + 10); }
+function showGuideThenStart() {
+  $("startOv").classList.remove("show");
+  $("guideOv").classList.add("show");
+  let left = GUIDE_SECONDS;
+  $("guideCount").textContent = left;
+  clearInterval(state.guideTimer);
+  state.guideTimer = setInterval(() => {
+    left--; $("guideCount").textContent = Math.max(0, left);
+    if (left <= 0) beginPlay();
+  }, 1000);
+}
+function beginPlay() {
+  clearInterval(state.guideTimer);
+  $("guideOv").classList.remove("show");
+  state.playing = true;
+  startLevel(state.unlocked);
+}
 function startLevel(i) {
+  if (i > state.unlocked) { beep(140, 0.15, "sawtooth", 0.05); return; }
   state.level = i; state.scene = buildScene(i);
+  state.levelStartScore = state.score;
   state.found = 0; state.streak = 0; state.mistakes = 0;
   state.hints = LEVELS[i].hints; state.hintsUsed = 0;
   state.elapsed = 0; state.startedAt = performance.now(); state.done = false; state.paused = false;
@@ -391,18 +492,22 @@ function startLevel(i) {
   $("sceneName").innerHTML = `<b>Lv ${i + 1} ${L.name}</b>`;
   $("capL").textContent = `${L.name} - left`;
   $("capR").textContent = `${L.name} - right`;
-  $("resultOv").classList.remove("show"); $("pauseOv").classList.remove("show");
+  $("resultOv").classList.remove("show"); $("pauseOv").classList.remove("show"); $("failOv").classList.remove("show");
   renderLevels(); updateHud();
 }
 function renderLevels() {
   const foot = $("levels"); foot.innerHTML = "";
   LEVELS.forEach((L, i) => {
     const b = document.createElement("button");
-    b.className = "lvl" + (i === state.level ? " on" : ""); b.type = "button";
+    const locked = i > state.unlocked;
+    b.className = "lvl" + (i === state.level ? " on" : "") + (locked ? " locked" : "") + (state.completed.has(i) ? " done-lvl" : "");
+    b.type = "button"; b.disabled = locked;
     const st = state.stars[i] || 0;
-    b.innerHTML = `<span class="n">${i + 1}</span><span class="t">${L.tag}</span><span class="stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</span>`;
-    b.title = `${L.name}, ${L.diffs} differences`;
-    b.onclick = () => { beep(520, 0.07); startLevel(i); };
+    b.innerHTML = locked
+      ? `<span class="n">&#128274;</span><span class="t">Lv ${i + 1}</span>`
+      : `<span class="n">${i + 1}</span><span class="t">${L.tag}</span><span class="stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</span>`;
+    b.title = locked ? `Finish level ${i} to unlock` : `${L.name}, ${L.diffs} differences`;
+    b.onclick = () => { if (!locked) { beep(520, 0.07); state.score = state.levelStartScore; startLevel(i); } };
     foot.appendChild(b);
   });
 }
@@ -415,7 +520,7 @@ function updateHud() {
 function hitRadius() { return 56 - state.level * 2.4; }
 
 function tap(sceneX, sceneY) {
-  if (state.done || state.paused) return;
+  if (state.done || state.paused || !state.playing) return;
   const d = state.scene.diffs.find(d => !d.found && Math.hypot(d.x - sceneX, d.y - sceneY) <= hitRadius());
   if (d) {
     d.found = true; d.foundAt = performance.now(); state.found++; state.streak++;
@@ -433,8 +538,13 @@ function tap(sceneX, sceneY) {
 function finishLevel() {
   state.done = true;
   const L = LEVELS[state.level];
-  const timeBonus = Math.max(0, Math.round((L.par - state.elapsed) * 2));
-  state.score += timeBonus;
+  const timeLeft = Math.max(0, LEVEL_TIME - state.elapsed);
+  const timeBonus = Math.round(timeLeft * 2);
+  state.score += COMPLETE_BASE + timeBonus;
+  const levelScore = state.score - state.levelStartScore;
+  state.completed.add(state.level);
+  state.unlocked = Math.max(state.unlocked, Math.min(LEVELS.length - 1, state.level + 1));
+  saveBoard(); renderBoard("resBoard"); renderBoard("startBoard");
   const stars = state.elapsed <= L.par && state.mistakes <= 2 && state.hintsUsed === 0 ? 3
     : state.elapsed <= L.par * 1.6 && state.mistakes <= 5 ? 2 : 1;
   state.stars[state.level] = Math.max(state.stars[state.level] || 0, stars);
@@ -442,10 +552,18 @@ function finishLevel() {
   beep(784, 0.2, "triangle", 0.1); setTimeout(() => beep(988, 0.26, "triangle", 0.1), 140);
   $("resTitle").textContent = state.level === LEVELS.length - 1 ? "Festival cleared!" : "Scene cleared!";
   $("resStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-  $("resLine").textContent = `${L.name} solved in ${fmtTime(state.elapsed)} with ${state.mistakes} wrong taps. Time bonus +${timeBonus}. Score ${state.score}.`;
-  $("resNext").textContent = state.level === LEVELS.length - 1 ? "Play again from level 1" : "Next scene";
+  $("resLine").textContent = `${state.playerName} cleared ${L.name} in ${fmtTime(state.elapsed)} with ${state.mistakes} wrong taps and ${state.hintsUsed} hints. Level score +${levelScore} (base ${COMPLETE_BASE} + time bonus ${timeBonus}). Total score ${state.score}.`;
+  $("resNext").textContent = state.level === LEVELS.length - 1 ? "Back to start screen" : `Next: level ${state.level + 2}`;
   renderLevels(); updateHud();
   setTimeout(() => $("resultOv").classList.add("show"), 650);
+}
+function failLevel() {
+  if (state.done) return;
+  state.done = true;
+  saveBoard(); renderBoard("failBoard"); renderBoard("startBoard");
+  beep(220, 0.3, "sawtooth", 0.06);
+  $("failLine").textContent = `${state.playerName}, 3 minutes are up on level ${state.level + 1} ${LEVELS[state.level].name}. Found ${state.found} of ${LEVELS[state.level].diffs}. Total score ${state.score}. Retry the same level to continue.`;
+  $("failOv").classList.add("show");
 }
 function useHint() {
   if (state.done || state.paused || state.hints <= 0) return;
@@ -513,10 +631,12 @@ function drawPanel(cv, elements, now) {
   cv._view = { scale, ox, oy };
 }
 function frame(now) {
-  if (!state.paused && !state.done) state.elapsed = (now - state.startedAt) / 1000;
-  if (state.paused) state.startedAt = now - state.elapsed * 1000;
-  $("timer").textContent = fmtTime(state.elapsed);
-  $("timer").style.color = state.elapsed > LEVELS[state.level].par ? "#e2483d" : "";
+  if (!state.paused && !state.done && state.playing) state.elapsed = (now - state.startedAt) / 1000;
+  if (state.paused || !state.playing) state.startedAt = now - state.elapsed * 1000;
+  const remain = Math.max(0, LEVEL_TIME - state.elapsed);
+  $("timer").textContent = fmtTime(Math.ceil(remain));
+  $("timer").style.color = remain <= 30 ? "#e2483d" : "";
+  if (state.playing && !state.done && remain <= 0) failLevel();
   drawPanel(cvL, state.scene.left, now);
   drawPanel(cvR, state.scene.right, now);
   requestAnimationFrame(frame);
@@ -530,28 +650,58 @@ cvL.addEventListener("pointerdown", ev => canvasTap(cvL, ev));
 cvR.addEventListener("pointerdown", ev => canvasTap(cvR, ev));
 $("hintBtn").onclick = useHint;
 $("guideBtn").onclick = () => $("guideOv").classList.add("show");
-$("guideClose").onclick = () => $("guideOv").classList.remove("show");
+$("guideClose").onclick = () => { if (state.playing) $("guideOv").classList.remove("show"); else beginPlay(); };
+$("diceBtn").onclick = () => { $("playerName").value = randomName(); beep(740, 0.08, "triangle", 0.08); };
+$("startBtn").onclick = () => {
+  const name = $("playerName").value.trim() || randomName();
+  state.playerName = name.slice(0, 18);
+  localStorage.setItem("double-exposure-name", state.playerName);
+  $("playerChip").textContent = state.playerName;
+  state.score = 0; state.unlocked = 0; state.completed = new Set();
+  beep(660, 0.12, "triangle", 0.1);
+  showGuideThenStart();
+};
+$("failRetry").onclick = () => { state.score = state.levelStartScore; startLevel(state.level); };
 $("pauseBtn").onclick = () => { if (!state.done) { state.paused = true; $("pauseOv").classList.add("show"); } };
 $("pauseClose").onclick = () => { state.paused = false; $("pauseOv").classList.remove("show"); };
 $("soundBtn").onclick = () => { state.sound = !state.sound; $("soundBtn").textContent = state.sound ? "Sound on" : "Sound off"; };
-$("resultOv").addEventListener("pointerdown", () => startLevel((state.level + 1) % LEVELS.length));
+$("resNext").onclick = ev => {
+  ev.stopPropagation();
+  if (state.level === LEVELS.length - 1) { state.playing = false; $("resultOv").classList.remove("show"); renderBoard("startBoard"); $("startOv").classList.add("show"); }
+  else startLevel(state.level + 1);
+};
 document.addEventListener("keydown", ev => {
   const k = ev.key.toLowerCase();
   if (k === "h") useHint();
   else if (k === "p") state.paused ? $("pauseClose").click() : $("pauseBtn").click();
-  else if (/^[0-9]$/.test(k)) startLevel(k === "0" ? 9 : Number(k) - 1);
+  else if (/^[0-9]$/.test(k)) { const i = k === "0" ? 9 : Number(k) - 1; if (i <= state.unlocked) { state.score = state.levelStartScore; startLevel(i); } }
 });
 
 /* screenshot / test hooks: ?shot=9&found=3 renders a staged board */
 const params = new URLSearchParams(location.search);
-startLevel(clamp(Number(params.get("shot") || params.get("level") || 0), 0, 9));
-if (params.has("shot")) {
+$("playerName").value = state.playerName;
+$("playerChip").textContent = state.playerName || "Player";
+renderBoard("startBoard");
+const shotParam = params.get("shot");
+if (shotParam === "start") {
+  $("playerName").value = state.playerName || "PixelPanda42";
+  startLevel(0);
+} else if (params.has("shot") || params.has("level")) {
+  state.playing = true; state.playerName = state.playerName || "PixelPanda42";
+  $("playerChip").textContent = state.playerName;
+  $("startOv").classList.remove("show");
+  state.unlocked = 9;
+  startLevel(clamp(Number(shotParam || params.get("level") || 0), 0, 9));
+} else {
+  startLevel(0);
+}
+if (params.has("shot") && shotParam !== "start") {
   const n = clamp(Number(params.get("found") || 3), 0, state.scene.diffs.length - 1);
   state.scene.diffs.slice(0, n).forEach((d, i) => { d.found = true; d.foundAt = performance.now() - 900 - i * 60; });
-  state.found = n; state.score = 340 + n * 115; state.elapsed = 47 + state.level * 9;
+  state.found = n; state.score = 340 + n * 115; state.elapsed = 47 + state.level * 9; state.levelStartScore = 0;
   state.startedAt = performance.now() - state.elapsed * 1000; updateHud();
 }
-window.__game = { state, tap, startLevel, LEVELS };
+window.__game = { state, tap, startLevel, LEVELS, loadBoard, randomName };
 requestAnimationFrame(frame);
 </script>
 </body>
