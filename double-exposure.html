@@ -243,7 +243,7 @@ function toast(msg) {
 function fmtTime(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 
 
-const LEADERBOARD_API = "https://double-exposure-leaderboard.jemboods.workers.dev/scores"; // fill with worker URL, e.g. "https://double-exposure-leaderboard.<subdomain>.workers.dev"
+const LEADERBOARD_API = "https://double-exposure-leaderboard.jemboods.workers.dev"; // fill with worker URL, e.g. "https://double-exposure-leaderboard.<subdomain>.workers.dev"
 let onlineRows = null;
 async function fetchOnlineBoard() {
   if (!LEADERBOARD_API) return;
