@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Lighthouse Keeper's Last Shift</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--sea:#0d2b33;--teal:#155263;--brass:#c9973f;--paper:#f2e3c2;--signal:#c8452c;--ink:#1c1710}
+html,body{height:100%;overflow:hidden;background:var(--sea);font-family:Georgia,'Times New Roman',serif;color:var(--paper)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#081e24;border-bottom:2px solid var(--brass);z-index:5}
+header h1{font-size:clamp(15px,2.6vw,24px);letter-spacing:.5px;flex:1;white-space:nowrap;overflow:hidden}
+.pill{background:var(--teal);border:1px solid var(--brass);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+button{font-family:inherit;cursor:pointer}
+#scene{position:relative;flex:1;overflow:hidden;background:linear-gradient(#274b52 0 62%,#5a3d22 62% 100%)}
+#scene:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(0,0,0,.18) 118px 122px);opacity:.5}
+.floor{position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(0deg,#6b4a2a 0 26px,#5a3d22 26px 30px)}
+.rug{position:absolute;left:32%;bottom:4%;width:36%;height:17%;background:radial-gradient(ellipse,#8e2f23 55%,#c9973f 58%,#8e2f23 62%);border-radius:50%}
+.window{position:absolute;left:4%;top:7%;width:17%;height:34%;background:linear-gradient(#0a2436,#123c52);border:8px solid #3d2a17;border-radius:90px 90px 6px 6px;overflow:hidden}
+.window:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 72% 24%,#f7ecc8 0 9%,transparent 10%),radial-gradient(circle at 20% 40%,#fff 0 1.5%,transparent 2%),radial-gradient(circle at 45% 65%,#fff 0 1.5%,transparent 2%),radial-gradient(circle at 82% 70%,#fff 0 1.5%,transparent 2%)}
+.window:after{content:"";position:absolute;left:48%;top:0;bottom:0;width:6px;background:#3d2a17}
+.beam{position:absolute;left:12%;top:16%;width:55%;height:90px;background:linear-gradient(90deg,rgba(247,220,150,.34),transparent);clip-path:polygon(0 42%,100% 0,100% 100%,0 58%);animation:sweep 7s ease-in-out infinite alternate;pointer-events:none}
+@keyframes sweep{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+.door{position:absolute;right:6%;top:9%;width:19%;height:66%;background:linear-gradient(90deg,#4a2f1a,#654321 45%,#4a2f1a);border:7px solid #2e1d0f;border-radius:8px 8px 0 0;box-shadow:inset 0 0 0 5px rgba(201,151,63,.35)}
+.door:before{content:"";position:absolute;inset:6% 10%;border:3px solid rgba(0,0,0,.4);border-radius:6px}
+.lockrow{position:absolute;right:8.5%;top:30%;display:flex;flex-direction:column;gap:14px;z-index:3}
+.lock{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0cd82,var(--brass) 60%,#7a5a1e);border:3px solid #2e1d0f;display:grid;place-items:center;font-size:17px;color:#2e1d0f;font-weight:bold}
+.lock.open{background:radial-gradient(circle at 35% 30%,#bfe3c8,#4d8a5f 65%,#2c5a3a);color:#fff}
+.painting{position:absolute;left:27%;top:8%;width:21%;height:30%;background:linear-gradient(#f4d58a 0 45%,#2e6b7a 46% 78%,#173f4d 79%);border:9px solid var(--brass);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.painting:before{content:"";position:absolute;left:56%;bottom:18%;width:12%;height:52%;background:repeating-linear-gradient(#f2e3c2 0 14px,#c8452c 14px 28px);clip-path:polygon(22% 100%,34% 0,66% 0,78% 100%)}
+.painting:after{content:"";position:absolute;left:10%;top:12%;width:17%;aspect-ratio:1;border-radius:50%;background:#fff3cf;box-shadow:0 0 24px #ffe9a8}
+.clock{position:absolute;left:52%;top:7%;width:11%;aspect-ratio:1;border-radius:50%;background:var(--paper);border:8px solid #3d2a17;color:var(--ink);display:grid;place-items:center;font-size:clamp(11px,1.6vw,17px);font-weight:bold}
+.desk{position:absolute;left:24%;bottom:13%;width:27%;height:24%;background:linear-gradient(#7a5230,#54371d);border:5px solid #2e1d0f;border-radius:6px}
+.desk:before{content:"";position:absolute;left:8%;right:8%;top:16%;height:34%;background:#654321;border:3px solid #2e1d0f;border-radius:4px}
+.drawerknob{position:absolute;left:47%;top:28%;width:16px;height:16px;border-radius:50%;background:var(--brass);border:2px solid #2e1d0f}
+.lamp{position:absolute;left:28%;bottom:36%;width:76px;height:96px;background:radial-gradient(circle at 50% 38%,#fff3cf 0 22%,var(--brass) 24% 42%,transparent 44%);filter:drop-shadow(0 0 18px rgba(255,220,140,.8))}
+.lamp.off{filter:grayscale(1) brightness(.55)}
+.books{position:absolute;left:55%;bottom:14%;width:16%;height:34%;background:#3d2a17;border:5px solid #241708;display:flex;align-items:flex-end;gap:3px;padding:8px;z-index:4}
+.book{flex:1;border-radius:3px 3px 0 0;color:#fff;font-size:clamp(10px,1.5vw,16px);display:grid;place-items:center;padding-bottom:8px;border:none}
+.safe{position:absolute;left:5%;bottom:12%;width:14%;height:24%;background:linear-gradient(145deg,#37505a,#1d3038);border:6px solid #101d22;border-radius:10px;display:grid;place-items:center;font-size:clamp(12px,1.8vw,20px);text-align:center}
+.keypad{position:absolute;right:26.5%;top:17%;background:#1d3038;border:3px solid var(--brass);border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(3,34px);gap:5px;z-index:5}
+.keypad button{height:34px;border-radius:6px;border:1px solid #000;background:var(--paper);color:var(--ink);font-weight:bold;font-size:15px}
+.keypad .disp{grid-column:1/4;background:#0a1a1f;color:#9fe8b1;text-align:center;padding:5px;border-radius:5px;font-family:monospace;letter-spacing:4px;min-height:28px}
+.hot{position:absolute;background:transparent;border:3px dashed transparent;border-radius:10px;z-index:4;color:transparent}
+.hot:hover,.hot:focus{border-color:rgba(247,220,150,.9);background:rgba(247,220,150,.12)}
+.tag{position:absolute;z-index:3;background:rgba(8,30,36,.85);border:1px solid var(--brass);border-radius:999px;padding:2px 10px;font-size:13px;pointer-events:none}
+#bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#081e24;border-top:2px solid var(--brass);min-height:64px;z-index:5}
+#inv{display:flex;gap:8px;flex:1;overflow-x:auto;align-items:center}
+.item{background:var(--paper);color:var(--ink);border:2px solid var(--brass);border-radius:10px;padding:7px 12px;font-size:15px;white-space:nowrap}
+.item.sel{outline:3px solid var(--signal)}
+.empty{opacity:.75;font-style:italic;padding:8px}
+.act{background:var(--signal);color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:bold}
+.act.alt{background:var(--teal);border:1px solid var(--brass)}
+#msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;background:rgba(8,30,36,.94);border:2px solid var(--brass);border-radius:14px;padding:12px 18px;max-width:min(92%,720px);text-align:center;font-size:clamp(15px,2.2vw,20px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,20,25,.72);padding:16px}
+.card{background:var(--paper);color:var(--ink);border:4px solid var(--brass);border-radius:18px;padding:26px;max-width:560px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.card h2{font-size:clamp(26px,5vw,42px);margin-bottom:10px}
+.card p{font-size:17px;line-height:1.45;margin:8px 0}
+.card input{width:70%;padding:12px;font-size:18px;border:2px solid var(--teal);border-radius:10px;font-family:inherit;text-align:center}
+.big{background:var(--signal);color:#fff;border:none;border-radius:12px;padding:14px 30px;font-size:19px;font-weight:bold;margin:10px 4px}
+.dice{background:var(--teal);color:#fff;border:none;border-radius:12px;padding:12px 16px;font-size:17px}
+.levels{display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap}
+.levels button{padding:12px 16px;border-radius:12px;border:2px solid var(--teal);background:#fff;font-size:16px}
+.levels button:disabled{opacity:.45}
+table{margin:10px auto;border-collapse:collapse}td,th{padding:5px 14px;border-bottom:1px solid #cbb27a}
+.hidden{display:none!important}
+@media(max-width:640px){.keypad{right:29%;grid-template-columns:repeat(3,27px)}.keypad button{height:27px}.lock{width:34px;height:34px}.painting{left:24%;width:26%}.desk{left:18%;width:34%}.books{left:56%;width:15%}.safe{width:19%}.door{width:24%}header h1{font-size:14px}}
+</style></head><body>
+<div id="app">
+<header><h1>The Lighthouse Keeper's Last Shift</h1><span class="pill" id="lvl">Shift 1 of 3</span><span class="pill" id="timer">5:00</span><span class="pill" id="score">Score 0</span></header>
+<div id="scene">
+<div class="floor"></div><div class="rug"></div><div class="beam"></div>
+<div class="window"></div><div class="painting"></div><div class="clock" id="clock">11:47</div>
+<div class="safe" id="safe">SAFE<br>dial</div>
+<div class="desk"><div class="drawerknob"></div></div><div class="lamp" id="lamp"></div>
+<div class="books" id="books"></div>
+<div class="door"></div>
+<div class="lockrow"><div class="lock" id="lock1">1</div><div class="lock" id="lock2">2</div><div class="lock" id="lock3">3</div></div>
+<div class="keypad" id="keypad"><div class="disp" id="disp">----</div></div>
+<span class="tag" style="left:27%;top:39%">painting</span><span class="tag" style="left:52%;top:29%">clock</span>
+<span class="tag" style="left:5%;bottom:37%">safe</span><span class="tag" style="left:31%;bottom:39%">desk</span>
+<span class="tag" style="right:7%;top:5%">exit door, 3 locks</span>
+<button class="hot" data-act="painting" style="left:26%;top:7%;width:23%;height:32%" aria-label="Look at painting"></button>
+<button class="hot" data-act="clock" style="left:51%;top:6%;width:13%;height:24%" aria-label="Look at clock"></button>
+<button class="hot" data-act="safe" style="left:4%;bottom:11%;width:16%;height:26%" aria-label="Safe"></button>
+<button class="hot" data-act="desk" style="left:23%;bottom:12%;width:29%;height:26%" aria-label="Desk drawer"></button>
+<button class="hot" data-act="door" style="right:5%;top:8%;width:21%;height:68%" aria-label="Exit door"></button>
+<button class="hot" data-act="window" style="left:3%;top:6%;width:19%;height:36%" aria-label="Window"></button>
+<div id="msg">Tap the painting, clock, desk, books and safe. Three locks guard the door.</div>
+</div>
+<div id="bar"><div id="inv"><span class="empty">Inventory is empty. Find something useful.</span></div>
+<button class="act alt" id="hint">Hint</button><button class="act" id="restart">Restart shift</button></div>
+</div>
+
+<div class="overlay" id="start"><div class="card">
+<h2>The Lighthouse Keeper's Last Shift</h2>
+<p>The storm knocked the door shut and the lamp is dying. Open three locks before your shift timer runs out. Clues hide in plain sight.</p>
+<p><input id="name" maxlength="16" placeholder="Your keeper name"> <button class="dice" id="dice">Dice</button></p>
+<div class="levels" id="levels"></div>
+<button class="big" id="play">Start shift</button>
+<div id="board"></div>
+</div></div>
+
+<div class="overlay hidden" id="guide"><div class="card"><h2>How to escape</h2>
+<p>Tap objects in the room to inspect them. Pick up items, select an item in your inventory, then tap where to use it.</p>
+<p>Enter codes on the brass keypad by the door. Each lock you open earns points. Hints cost 50 points.</p>
+<p id="guideCount">Starting in 5</p></div></div>
+
+<div class="overlay hidden" id="end"><div class="card"><h2 id="endTitle">Level up!</h2><p id="endText"></p>
+<button class="big" id="next">Next shift</button><button class="big" id="again" style="background:var(--teal)">Play again</button>
+<div id="board2"></div></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NAMES=['Wren','Marlow','Sable','Odette','Finn','Harbor','Lumen','Tide'];
+const SHIFTS=[
+ {clock:'11:47',drawer:'1147',books:['R','B','G','Y'],safe:'RBGY',door:'7391',paint:'Four gulls over the lamp, three waves below, nine stars, one moon. The keeper counted them every night: 4, 3, 9, 1. Wait, count again in the lamplight: 7 gulls, 3 waves, 9 stars, 1 moon. Code 7, 3, 9, 1.'},
+ {clock:'06:23',drawer:'0623',books:['Y','G','R','B'],safe:'YGRB',door:'5284',paint:'Five sails, two buoys, eight clouds, four rocks. A child wrote under the frame: 5, 2, 8, 4.'},
+ {clock:'09:58',drawer:'0958',books:['G','Y','B','R'],safe:'GYBR',door:'8642',paint:'Eight lanterns, six ropes, four crates, two anchors. Scratched into the frame: 8, 6, 4, 2.'}];
+const COLORS={R:'#c8452c',B:'#2e6b9a',G:'#4d8a5f',Y:'#d9a441'};
+let S=null,unlocked=+(localStorage.getItem('lh-unlocked')||1),timerInt=null;
+function fresh(level){return{level,score:0,time:300,inv:[],sel:null,code:'',locks:[false,false,false],drawerOpen:false,safeOpen:false,fuseIn:false,bookSeq:[],started:false}}
+function msg(t){$('msg').textContent=t}
+function render(){
+ const sh=SHIFTS[S.level];
+ $('lvl').textContent='Shift '+(S.level+1)+' of 3';
+ $('score').textContent='Score '+S.score;
+ $('timer').textContent=Math.floor(S.time/60)+':'+String(S.time%60).padStart(2,'0');
+ $('clock').textContent=sh.clock;
+ $('disp').textContent=(S.code+'----').slice(0,4);
+ S.locks.forEach((o,i)=>{const el=$('lock'+(i+1));el.classList.toggle('open',o);el.textContent=o?'OK':(i+1)});
+ $('lamp').classList.toggle('off',!S.fuseIn);
+ const inv=$('inv');inv.innerHTML=S.inv.length?'':'<span class="empty">Inventory is empty. Find something useful.</span>';
+ S.inv.forEach(it=>{const b=document.createElement('button');b.className='item'+(S.sel===it?' sel':'');b.textContent=it;b.onclick=()=>{S.sel=S.sel===it?null:it;msg(S.sel?'Selected: '+it+'. Now tap where to use it.':'Put the '+it+' away.');render()};inv.appendChild(b)});
+ const bk=$('books');bk.innerHTML='';
+ sh.books.forEach((c,i)=>{const d=document.createElement('button');d.className='book';d.style.background=COLORS[c];d.style.height=(58+i*9)+'%';d.textContent=c;d.onclick=()=>tapBook(c);bk.appendChild(d)});
+}
+function addItem(it){if(!S.inv.includes(it)){S.inv.push(it);S.score+=100}}
+function tapBook(c){
+ if(!S.started)return;
+ const sh=SHIFTS[S.level];S.bookSeq.push(c);
+ msg('You pull the '+c+' book. Sequence so far: '+S.bookSeq.join(' '));
+ if(S.bookSeq.join('')===sh.safe&&!S.safeOpen){S.safeOpen=true;addItem('Fuse');S.score+=150;S.locks[1]=true;msg('Click. The bookshelf swings and the safe behind it pops open. You take a Fuse. Select it and tap the desk lamp.')}
+ else if(S.bookSeq.length>=4){S.bookSeq=[];msg('The shelf rattles and resets. A note reads: pull the books in the order painted on the safe.')}
+ render();
+}
+function act(a){
+ const sh=SHIFTS[S.level];
+ if(a==='painting')msg(S.fuseIn?sh.paint:'The painting shows the lighthouse at dawn. Something is written under the frame, too dim to read while the lamp is dead.');
+ if(a==='clock')msg('The clock stopped at '+sh.clock+' when the storm hit. The keeper always set the desk drawer to the time he was locked in.');
+ if(a==='window')msg('Rain hammers the glass. Far below, waves chew the rocks. No way out but the door.');
+ if(a==='desk'){
+   if(S.sel==='Fuse'&&!S.fuseIn){S.fuseIn=true;S.sel=null;S.score+=150;msg('The fuse clicks in and the lamp flares to life. Now the painting writing is readable. Tap the painting.')}
+   else if(S.drawerOpen)msg('The drawer is empty now, except for a smell of pipe smoke.');
+   else if(S.code===sh.drawer){S.drawerOpen=true;addItem('Brass key');S.score+=150;S.code='';msg('The drawer springs open. Inside: a Brass key. Select it, then tap the door for lock 1.')}
+   else msg('The desk drawer has a 4 digit dial. Type the code on the brass keypad, then tap the drawer. The clock may know it. Code entered: '+(S.code||'none'));
+ }
+ if(a==='safe')msg(S.safeOpen?'The safe stands open and empty.':'A heavy safe. Painted on its door, four colored stripes in order: '+sh.safe.split('').join(', ')+'. The bookshelf uses the same colors. Tap the book spines in that order.');
+ if(a==='door'){
+   if(S.sel==='Brass key'&&!S.locks[0]){S.locks[0]=true;S.score+=200;S.sel=null;msg('The brass key turns with a deep clunk. Lock 1 open. Two to go.')}
+   else if(S.code===sh.door&&S.locks[0]&&S.locks[1]&&S.fuseIn&&!S.locks[2]){S.locks[2]=true;S.score+=300;S.code='';win()}
+   else if(!S.locks[0])msg('Lock 1 wants a brass key. Lock 2 is a fuse switch. Lock 3 is a 4 digit code on the keypad.');
+   else if(!S.locks[1])msg('Lock 1 is open. Lock 2 needs the fuse from the safe, fitted into the desk lamp.');
+   else if(!S.fuseIn)msg('The fuse is in your hands. Select it and tap the desk lamp, then read the painting.');
+   else msg('Lock 3 wants the 4 digit code from the painting. Type it on the keypad, then tap the door. Code entered: '+(S.code||'none'));
+ }
+ render();
+}
+document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>{if(S&&S.started)act(b.dataset.act)});
+const kp=$('keypad');
+'123456789C0E'.split('').forEach(k=>{const b=document.createElement('button');b.textContent=k==='E'?'OK':k;b.onclick=()=>{
+ if(!S||!S.started)return;
+ if(k==='C')S.code='';else if(k==='E')msg('Code '+S.code+' set. Now tap the drawer or the door to use it.');else if(S.code.length<4)S.code+=k;
+ render()};kp.appendChild(b)});
+$('hint').onclick=()=>{if(!S.started)return;S.score=Math.max(0,S.score-50);
+ if(!S.drawerOpen)msg('Hint: the drawer code is the stopped clock time, four digits, no colon.');
+ else if(!S.locks[0])msg('Hint: select the Brass key in inventory, then tap the door.');
+ else if(!S.safeOpen)msg('Hint: pull the books in the color order painted on the safe.');
+ else if(!S.fuseIn)msg('Hint: select the Fuse, then tap the desk lamp.');
+ else msg('Hint: read the painting now the lamp works. Its numbers are the door code.');
+ render()};
+function boardHTML(){
+ const rows=JSON.parse(localStorage.getItem('lh-board')||'[]');
+ if(!rows.length)return '<p>No escapes yet. Be the first keeper out.</p>';
+ return '<table><tr><th>Keeper</th><th>Score</th></tr>'+rows.slice(0,5).map(r=>'<tr><td>'+r.name+'</td><td>'+r.score+'</td></tr>').join('')+'</table>';
+}
+function win(){
+ clearInterval(timerInt);S.score+=S.time*2;
+ const name=($('name').value||'Keeper').slice(0,16);
+ const rows=JSON.parse(localStorage.getItem('lh-board')||'[]');rows.push({name,score:S.score});rows.sort((a,b)=>b.score-a.score);
+ localStorage.setItem('lh-board',JSON.stringify(rows.slice(0,10)));
+ unlocked=Math.max(unlocked,Math.min(3,S.level+2));localStorage.setItem('lh-unlocked',unlocked);
+ $('endTitle').textContent=S.level===2?'Congratulations!':'Level up!';
+ $('endText').textContent=name+' escapes shift '+(S.level+1)+' with '+S.time+' seconds to spare. Score '+S.score+'. '+(S.level===2?'The lamp burns on, and so do you.':'The next shift is stormier.');
+ $('next').textContent=S.level===2?'Back to start':'Next shift';
+ $('board2').innerHTML=boardHTML();$('end').classList.remove('hidden');render();
+}
+function lose(){clearInterval(timerInt);$('endTitle').textContent='The lamp went out';$('endText').textContent='Time ran out on shift '+(S.level+1)+'. Score '+S.score+'. The clues are still there. Try again, keeper.';$('next').textContent='Try this shift again';$('board2').innerHTML=boardHTML();$('end').classList.remove('hidden')}
+function startLevel(level){
+ S=fresh(level);$('start').classList.add('hidden');$('end').classList.add('hidden');
+ $('guide').classList.remove('hidden');render();
+ let c=5;$('guideCount').textContent='Starting in '+c;
+ const gi=setInterval(()=>{c--;if(c<=0){clearInterval(gi);$('guide').classList.add('hidden');S.started=true;
+   msg('Shift '+(level+1)+'. Tap the painting, clock, desk, books and safe. Three locks guard the door.');
+   clearInterval(timerInt);timerInt=setInterval(()=>{S.time--;if(S.time<=0){S.time=0;render();lose()}else render()},1000);
+ }else $('guideCount').textContent='Starting in '+c},1000);
+}
+function levelButtons(){
+ const lv=$('levels');lv.innerHTML='';
+ SHIFTS.forEach((_,i)=>{const b=document.createElement('button');b.textContent='Shift '+(i+1)+(i<unlocked?'':' locked');b.disabled=i>=unlocked;b.onclick=()=>startLevel(i);lv.appendChild(b)});
+}
+$('dice').onclick=()=>{$('name').value=NAMES[Math.floor(Math.random()*NAMES.length)]};
+$('play').onclick=()=>startLevel(0);
+$('restart').onclick=()=>{if(S)startLevel(S.level)};
+$('again').onclick=()=>{$('end').classList.add('hidden');$('start').classList.remove('hidden');levelButtons();$('board').innerHTML=boardHTML()};
+$('next').onclick=()=>{if(S.level<2&&S.locks[2])startLevel(S.level+1);else if(!S.locks[2])startLevel(S.level);else{$('end').classList.add('hidden');$('start').classList.remove('hidden');levelButtons();$('board').innerHTML=boardHTML()}};
+S=fresh(0);levelButtons();$('board').innerHTML=boardHTML();render();
+const q=new URLSearchParams(location.search);
+if(q.get('shot')==='play'){$('start').classList.add('hidden');S.started=true;S.inv=['Brass key','Fuse'];S.locks=[true,true,false];S.fuseIn=true;S.score=750;S.time=214;msg('Lock 1 and 2 are open. The painting numbers are the last code.');render()}
+if(q.get('shot')==='end'){$('start').classList.add('hidden');S.started=true;S.locks=[true,true,true];S.score=1340;S.time=187;$('endTitle').textContent='Congratulations!';$('endText').textContent='Wren escapes with 187 seconds to spare. Score 1340. The lamp burns on.';$('board2').innerHTML=boardHTML();$('end').classList.remove('hidden');render()}
+</script></body></html>
