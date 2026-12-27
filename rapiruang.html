@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RapiRuang, tidy sorting puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#F6D365; --mat:#2E7D5B; --mat-dark:#256A4C; --stool:#1D6FB8;
+  --sambal:#D64533; --wood:#8A5A33; --wood-dark:#6E4525; --paper:#FFFDF4;
+  --ink:#263238; --radius:18px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Nunito",ui-rounded,system-ui,sans-serif; color:var(--ink);
+  background:var(--wall);
+  background-image:radial-gradient(rgba(138,90,51,.14) 1.5px, transparent 1.6px);
+  background-size:22px 22px;
+  min-height:100dvh;
+}
+#app{max-width:480px;margin:0 auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+h1,h2,.num{font-family:"Baloo 2",ui-rounded,system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none !important}
+
+/* Home */
+.door{background:var(--paper);border:3px solid var(--ink);border-radius:26px;padding:22px 18px;box-shadow:0 6px 0 rgba(38,50,56,.9);text-align:center;margin-top:8px}
+.logo{font-size:52px;line-height:1;margin:0;font-weight:800;letter-spacing:.5px}
+.logo span{color:var(--mat)}
+.tagline{margin:8px 0 18px;font-weight:800;color:#546E7A}
+.name-row{display:flex;gap:8px}
+.name-row input{flex:1;min-width:0;font:inherit;font-weight:900;font-size:17px;padding:12px 14px;border:3px solid var(--ink);border-radius:14px;background:#FFF8E1;color:var(--ink)}
+.dice{width:54px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-size:26px;box-shadow:0 4px 0 rgba(38,50,56,.9)}
+.dice:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(38,50,56,.9)}
+.start{width:100%;margin-top:12px;padding:16px;border:3px solid var(--ink);border-radius:16px;background:var(--stool);color:#fff;font-family:"Baloo 2",sans-serif;font-size:24px;font-weight:800;box-shadow:0 6px 0 rgba(38,50,56,.9)}
+.start:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(38,50,56,.9)}
+.free-note{margin:12px 0 0;font-size:13px;font-weight:800;color:#546E7A}
+.section-title{font-size:22px;margin:22px 2px 10px}
+.levels{display:grid;gap:10px}
+.level-btn{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:3px solid var(--ink);border-radius:var(--radius);background:var(--paper);box-shadow:0 4px 0 rgba(38,50,56,.9);font:inherit}
+.level-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(38,50,56,.9)}
+.level-btn[disabled]{opacity:.55;box-shadow:none}
+.level-no{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:var(--mat);color:#fff;display:grid;place-items:center;font-family:"Baloo 2",sans-serif;font-size:22px;font-weight:800}
+.level-btn[disabled] .level-no{background:#90A4AE}
+.level-meta{flex:1;min-width:0}
+.level-name{font-weight:900;font-size:17px}
+.level-sub{font-size:13px;font-weight:800;color:#546E7A}
+.level-best{font-family:"Baloo 2",sans-serif;font-weight:800;color:var(--stool)}
+.board{background:var(--paper);border:3px solid var(--ink);border-radius:var(--radius);padding:6px 16px;box-shadow:0 4px 0 rgba(38,50,56,.9)}
+.board-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:2px dashed #CFD8DC;font-weight:900}
+.board-row:last-child{border-bottom:none}
+.board-empty{padding:12px 0;font-weight:800;color:#546E7A}
+.board-note{font-size:12px;font-weight:800;color:#90A4AE;margin:8px 2px 0}
+
+/* Game */
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hud .pill{background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:900;box-shadow:0 3px 0 rgba(38,50,56,.9)}
+.hud .pill b{font-family:"Baloo 2",sans-serif;font-size:19px}
+.hud .spacer{flex:1}
+.icon-btn{width:46px;height:46px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);font-size:20px;font-weight:900;box-shadow:0 3px 0 rgba(38,50,56,.9)}
+.icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(38,50,56,.9)}
+#timerPill.low{background:var(--sambal);color:#fff}
+.room-title{margin:0 2px 8px;font-size:26px;line-height:1.1}
+.room-sub{margin:0 2px 12px;font-weight:800;color:#5D4037}
+.mat{
+  position:relative;flex:0 0 auto;min-height:300px;border:3px solid var(--ink);border-radius:24px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 14px, transparent 14px 28px),
+    var(--mat);
+  box-shadow:inset 0 0 0 6px var(--mat-dark), 0 6px 0 rgba(38,50,56,.9);
+  overflow:hidden;touch-action:none;
+}
+.item{
+  position:absolute;width:96px;padding:8px 4px 6px;background:var(--paper);border:3px solid var(--ink);
+  border-radius:14px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.35);
+  cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;z-index:2;
+}
+.item svg{width:44px;height:44px;display:block;margin:0 auto}
+.item .label{font-size:12.5px;font-weight:900;line-height:1.15;margin-top:2px}
+.item.dragging{cursor:grabbing;z-index:20;box-shadow:0 14px 24px rgba(0,0,0,.35);transition:none !important}
+.item.returning{transition:left .25s ease, top .25s ease, transform .25s ease}
+.item.selected{outline:4px solid var(--stool);outline-offset:2px}
+.item.hinting{outline:4px solid #FFD54F;outline-offset:2px;animation:pulse .4s ease-in-out 3 alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.item.shake{animation:shake .3s ease}
+@keyframes shake{25%{transform:translateX(-6px) rotate(-3deg)}75%{transform:translateX(6px) rotate(3deg)}}
+.shelves{display:grid;gap:10px;margin-top:12px}
+.shelf{
+  background:linear-gradient(180deg,#A9713F,var(--wood));border:3px solid var(--ink);border-radius:16px;
+  padding:8px 10px 10px;box-shadow:0 5px 0 rgba(38,50,56,.9);min-height:104px;
+  transition:transform .12s ease, outline-color .12s ease;outline:4px solid transparent;outline-offset:-4px;
+}
+.shelf.hot{outline-color:#FFD54F;transform:translateY(-3px)}
+.shelf.hinting{outline-color:#FFD54F}
+.shelf-name{color:#FFF3E0;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:17px;text-align:center;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:6px;min-height:34px}
+.slot-empty{width:34px;height:34px;border:2px dashed rgba(255,243,224,.65);border-radius:9px}
+.chip{background:var(--paper);border:2px solid var(--ink);border-radius:9px;padding:3px 7px;font-size:11.5px;font-weight:900;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.combo{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:40;background:var(--ink);color:#FFD54F;
+  font-family:"Baloo 2",sans-serif;font-weight:800;font-size:24px;padding:8px 20px;border-radius:999px;pointer-events:none;animation:pop .25s ease}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;background:rgba(38,50,56,.55);display:grid;place-items:center;padding:18px;z-index:50}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 rgba(38,50,56,.9);
+  padding:24px 20px;max-width:420px;width:100%;text-align:center}
+.card h2{margin:0 0 8px;font-size:32px;line-height:1.1}
+.card p{font-weight:800;color:#546E7A;margin:0 0 16px}
+.guide-demo{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 18px;font-size:34px}
+.guide-bar{height:10px;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:#ECEFF1;margin-bottom:16px}
+.guide-bar i{display:block;height:100%;background:var(--mat);width:100%;transform-origin:left}
+.big-btn{width:100%;padding:15px;border:3px solid var(--ink);border-radius:16px;background:var(--stool);color:#fff;
+  font-family:"Baloo 2",sans-serif;font-size:22px;font-weight:800;box-shadow:0 5px 0 rgba(38,50,56,.9);margin-top:10px}
+.big-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(38,50,56,.9)}
+.big-btn.secondary{background:#fff;color:var(--ink)}
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.score-cell{background:#FFF8E1;border:3px solid var(--ink);border-radius:14px;padding:10px}
+.score-cell .num{font-size:28px;font-weight:800;line-height:1}
+.score-cell small{font-weight:900;color:#546E7A}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Home -->
+  <section id="home">
+    <div class="door">
+      <h1 class="logo">Rapi<span>Ruang</span></h1>
+      <p class="tagline">Tidy the kos, the warung shelf, and the test center desk. Drag every item to its shelf.</p>
+      <div class="name-row">
+        <input id="playerName" maxlength="18" autocomplete="off" aria-label="Player name">
+        <button class="dice" id="diceBtn" aria-label="Random name">&#9860;</button>
+      </div>
+      <button class="start" id="startBtn">Start tidying</button>
+      <p class="free-note">Free to play. No ads. No download.</p>
+    </div>
+
+    <h2 class="section-title">Rooms</h2>
+    <div class="levels" id="levelList"></div>
+
+    <h2 class="section-title">Leaderboard</h2>
+    <div class="board" id="board"></div>
+    <p class="board-note">Prototype board, scores live on this device. Online leaderboard comes with the full build.</p>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="hidden" style="display:flex;flex-direction:column;flex:1">
+    <div class="hud">
+      <button class="icon-btn" id="backBtn" aria-label="Back to rooms">&#8592;</button>
+      <div class="pill" id="timerPill">Time <b id="timer">1:00</b></div>
+      <div class="spacer"></div>
+      <div class="pill">Score <b id="score">0</b></div>
+      <button class="icon-btn" id="hintBtn" aria-label="Hint">&#128161;</button>
+    </div>
+    <h2 class="room-title" id="roomTitle"></h2>
+    <p class="room-sub" id="roomSub"></p>
+    <div class="mat" id="mat"></div>
+    <div class="shelves" id="shelves"></div>
+  </section>
+</div>
+
+<!-- Guide -->
+<div class="overlay hidden" id="guide">
+  <div class="card">
+    <h2 id="guideTitle">How to tidy</h2>
+    <div class="guide-demo"><span>&#9995;</span><span>&#8594;</span><span>&#128452;</span></div>
+    <p>Drag each item onto the shelf where it belongs. Right shelf, points. Wrong shelf, it bounces back. Finish before the timer runs out.</p>
+    <div class="guide-bar"><i id="guideBar"></i></div>
+    <button class="big-btn" id="guideBtn">Got it, start</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div class="overlay hidden" id="result">
+  <div class="card">
+    <h2 id="resultTitle">Room tidy</h2>
+    <p id="resultText"></p>
+    <div class="score-grid">
+      <div class="score-cell"><div class="num" id="rScore">0</div><small>score</small></div>
+      <div class="score-cell"><div class="num" id="rTime">0s</div><small>time left</small></div>
+      <div class="score-cell"><div class="num" id="rMoves">0</div><small>moves</small></div>
+      <div class="score-cell"><div class="num" id="rBest">0</div><small>best combo</small></div>
+    </div>
+    <button class="big-btn" id="nextBtn">Next room</button>
+    <button class="big-btn secondary" id="retryBtn">Play again</button>
+    <button class="big-btn secondary" id="homeBtn">Back to rooms</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const GUIDE_SECONDS = 5;
+const HINTS_PER_LEVEL = 3;
+const HINT_COST = 30;
+const WRONG_COST = 15;
+const BASE_POINTS = 100;
+const TIME_BONUS_PER_SECOND = 5;
+
+const ICONS = {
+  shirt:'<path d="M14 8 L4 16 L10 22 L10 38 L34 38 L34 22 L40 16 L30 8 Q22 15 14 8Z" fill="#4FC3F7"/>',
+  jeans:'<path d="M12 6 H32 L34 38 H26 L22 18 L18 38 H10Z" fill="#3949AB"/>',
+  hoodie:'<path d="M15 10 Q22 2 29 10 L38 16 L33 22 L33 38 H11 V22 L6 16Z" fill="#AB47BC"/><circle cx="22" cy="13" r="4" fill="#CE93D8"/>',
+  noodles:'<path d="M8 14 H36 L33 38 H11Z" fill="#FF7043"/><rect x="6" y="9" width="32" height="6" rx="3" fill="#D84315"/><path d="M15 24 q4-4 7 0 q4 4 7 0" stroke="#FFF3E0" stroke-width="3" fill="none"/>',
+  coffee:'<path d="M10 12 H32 V34 Q32 38 28 38 H14 Q10 38 10 34Z" fill="#8D6E63"/><path d="M32 17 h4 a5 5 0 0 1 0 10 h-4" fill="none" stroke="#8D6E63" stroke-width="4"/><path d="M17 8 q2-3 0-5 M25 8 q2-3 0-5" stroke="#BCAAA4" stroke-width="3" fill="none"/>',
+  biscuit:'<circle cx="22" cy="22" r="15" fill="#D7A05A"/><circle cx="17" cy="18" r="2.4" fill="#5D4037"/><circle cx="27" cy="24" r="2.4" fill="#5D4037"/><circle cx="20" cy="29" r="2.4" fill="#5D4037"/>',
+  tea:'<rect x="17" y="4" width="10" height="7" rx="2" fill="#2E7D5B"/><path d="M15 11 h14 l2 27 H13Z" fill="#A5D6A7"/><rect x="15" y="20" width="14" height="10" fill="#2E7D5B"/>',
+  milk:'<path d="M13 14 L22 6 L31 14 V38 H13Z" fill="#E3F2FD"/><path d="M13 14 H31" stroke="#90CAF9" stroke-width="3"/><rect x="17" y="22" width="10" height="9" rx="2" fill="#1D6FB8"/>',
+  soda:'<rect x="14" y="7" width="16" height="31" rx="4" fill="#D64533"/><rect x="14" y="18" width="16" height="8" fill="#FFF3E0"/>',
+  chips:'<path d="M11 8 h22 l-2 30 H13Z" fill="#FFCA28"/><path d="M11 14 h22 M13 32 h18" stroke="#F9A825" stroke-width="4"/><circle cx="22" cy="23" r="6" fill="#FFF8E1"/>',
+  candy:'<circle cx="22" cy="22" r="9" fill="#EC407A"/><path d="M13 22 L4 15 V29Z M31 22 L40 15 V29Z" fill="#F8BBD0"/>',
+  crackers:'<rect x="9" y="11" width="26" height="24" rx="4" fill="#BCAAA4"/><circle cx="17" cy="19" r="2" fill="#6D4C41"/><circle cx="27" cy="19" r="2" fill="#6D4C41"/><circle cx="22" cy="28" r="2" fill="#6D4C41"/>',
+  rice:'<path d="M12 12 q10-7 20 0 l2 26 H10Z" fill="#EFEBE9"/><rect x="15" y="20" width="14" height="10" rx="2" fill="#2E7D5B"/>',
+  sugar:'<rect x="11" y="10" width="22" height="28" rx="3" fill="#FCE4EC"/><path d="M11 18 h22" stroke="#F48FB1" stroke-width="4"/><circle cx="22" cy="28" r="5" fill="#fff"/>',
+  oil:'<rect x="18" y="3" width="8" height="7" rx="2" fill="#F9A825"/><path d="M16 10 h12 l3 8 v20 H13 V18Z" fill="#FFE082"/><rect x="16" y="23" width="12" height="9" fill="#F9A825"/>',
+  idcard:'<rect x="5" y="10" width="34" height="24" rx="4" fill="#BBDEFB"/><circle cx="15" cy="20" r="4" fill="#1D6FB8"/><path d="M9 31 q6-6 12 0 M25 17 h9 M25 23 h9" stroke="#1D6FB8" stroke-width="3" fill="none"/>',
+  sheet:'<rect x="11" y="5" width="22" height="34" rx="3" fill="#fff"/><path d="M16 14 h12 M16 21 h12 M16 28 h8" stroke="#90A4AE" stroke-width="3"/>',
+  label:'<path d="M7 12 h24 l6 10 -6 10 H7Z" fill="#FFD54F"/><circle cx="14" cy="22" r="3.4" fill="#fff"/>',
+  clipboard:'<rect x="10" y="8" width="24" height="31" rx="3" fill="#A9713F"/><rect x="14" y="13" width="16" height="22" fill="#fff"/><rect x="17" y="4" width="10" height="8" rx="2" fill="#78909C"/>',
+  mouse:'<rect x="14" y="6" width="16" height="32" rx="8" fill="#546E7A"/><path d="M22 6 v11" stroke="#ECEFF1" stroke-width="3"/>',
+  headset:'<path d="M9 30 v-8 a13 13 0 0 1 26 0 v8" fill="none" stroke="#263238" stroke-width="5"/><rect x="5" y="27" width="9" height="13" rx="4" fill="#1D6FB8"/><rect x="30" y="27" width="9" height="13" rx="4" fill="#1D6FB8"/><path d="M34 40 q-4 4-11 3" stroke="#263238" stroke-width="3" fill="none"/>',
+  cable:'<path d="M14 38 q-8-14 4-20 q12-6 8-14" fill="none" stroke="#37474F" stroke-width="4"/><rect x="22" y="2" width="9" height="8" rx="2" fill="#90A4AE"/>',
+  usb:'<rect x="17" y="3" width="10" height="10" fill="#B0BEC5"/><rect x="14" y="13" width="16" height="25" rx="4" fill="#D64533"/>',
+  pen:'<path d="M29 4 l7 7 -19 19 -8 2 2-8Z" fill="#1D6FB8"/><path d="M9 30 l-2 8 8-2" fill="#263238"/>',
+  marker:'<path d="M27 5 l8 8 -15 15 h-9 v-9Z" fill="#2E7D5B"/><rect x="8" y="30" width="11" height="7" rx="2" fill="#1B5E20"/>',
+  eraser:'<path d="M8 28 L26 10 l9 9 -12 12 H12Z" fill="#F48FB1"/><path d="M8 28 h15 l12-9" fill="#FCE4EC"/>',
+  sticky:'<rect x="9" y="9" width="26" height="26" rx="2" fill="#FFF176"/><path d="M35 35 l-9 1 1-9Z" fill="#FDD835"/><path d="M15 18 h14 M15 25 h10" stroke="#C0A800" stroke-width="3"/>'
+};
+function icon(name){
+  return '<svg viewBox="0 0 44 44" aria-hidden="true">' + (ICONS[name] || ICONS.sticky) + '</svg>';
+}
+
+const LEVELS = [
+  { name:"Kos Room Morning", sub:"Warmup. Six things, two shelves.", seconds:60,
+    bins:["Clothes","Food & drink"],
+    items:[
+      {label:"T-shirt", icon:"shirt", bin:0},{label:"Jeans", icon:"jeans", bin:0},{label:"Hoodie", icon:"hoodie", bin:0},
+      {label:"Instant noodles", icon:"noodles", bin:1},{label:"Coffee", icon:"coffee", bin:1},{label:"Biscuits", icon:"biscuit", bin:1}
+    ]},
+  { name:"Warung Shelf", sub:"Nine things, three shelves. Watch the pantry.", seconds:90,
+    bins:["Drinks","Snacks","Pantry"],
+    items:[
+      {label:"Iced tea", icon:"tea", bin:0},{label:"Milk carton", icon:"milk", bin:0},{label:"Soda can", icon:"soda", bin:0},
+      {label:"Chips", icon:"chips", bin:1},{label:"Candy", icon:"candy", bin:1},{label:"Crackers", icon:"crackers", bin:1},
+      {label:"Rice", icon:"rice", bin:2},{label:"Sugar", icon:"sugar", bin:2},{label:"Cooking oil", icon:"oil", bin:2}
+    ]},
+  { name:"Test Center Desk", sub:"Twelve things before the next session starts.", seconds:120,
+    bins:["Documents","Devices","Desk tools"],
+    items:[
+      {label:"ID card", icon:"idcard", bin:0},{label:"Attendance sheet", icon:"sheet", bin:0},
+      {label:"Room label", icon:"label", bin:0},{label:"Clipboard", icon:"clipboard", bin:0},
+      {label:"Mouse", icon:"mouse", bin:1},{label:"Headset", icon:"headset", bin:1},
+      {label:"Charger cable", icon:"cable", bin:1},{label:"USB drive", icon:"usb", bin:1},
+      {label:"Pen", icon:"pen", bin:2},{label:"Marker", icon:"marker", bin:2},
+      {label:"Eraser", icon:"eraser", bin:2},{label:"Sticky notes", icon:"sticky", bin:2}
+    ]}
+];
+
+const NAME_A = ["Tidy","Neat","Calm","Quick","Cozy","Bright","Swift","Happy"];
+const NAME_B = ["Turtle","Sparrow","Panda","Otter","Mango","Comet","Bamboo","Pepper"];
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, fallback){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let unlocked = store.get("rapi_unlocked", 1);
+let best = store.get("rapi_best", {});
+let board = store.get("rapi_board", []);
+
+let levelIndex = 0, score = 0, moves = 0, combo = 0, bestCombo = 0;
+let hintsLeft = HINTS_PER_LEVEL, remaining = 0, timeLeft = 0, timerId = null, playing = false;
+let selected = null;
+
+function randomName(){
+  return NAME_A[Math.floor(Math.random()*NAME_A.length)] +
+         NAME_B[Math.floor(Math.random()*NAME_B.length)] +
+         Math.floor(10 + Math.random()*90);
+}
+function playerName(){
+  const v = $("playerName").value.trim();
+  return v || "Player";
+}
+function fmtTime(s){ return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function renderHome(){
+  $("home").classList.remove("hidden");
+  $("game").classList.add("hidden");
+  const list = $("levelList");
+  list.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const locked = i + 1 > unlocked;
+    const btn = document.createElement("button");
+    btn.className = "level-btn";
+    btn.disabled = locked;
+    btn.innerHTML =
+      '<div class="level-no">' + (locked ? "&#128274;" : (i+1)) + '</div>' +
+      '<div class="level-meta"><div class="level-name">' + lv.name + '</div>' +
+      '<div class="level-sub">' + (locked ? "Finish the room before this one" : lv.items.length + " items, " + fmtTime(lv.seconds)) + '</div></div>' +
+      (best[i] ? '<div class="level-best">' + best[i] + '</div>' : "");
+    btn.addEventListener("click", () => startLevel(i));
+    list.appendChild(btn);
+  });
+  const b = $("board");
+  if(!board.length){
+    b.innerHTML = '<div class="board-empty">No scores yet. Tidy a room and take the first spot.</div>';
+  } else {
+    b.innerHTML = board.slice(0,5).map((row, i) =>
+      '<div class="board-row"><span>' + (i+1) + ". " + row.name + '</span><span>' + row.score + '</span></div>'
+    ).join("");
+  }
+}
+
+function startLevel(i){
+  levelIndex = i;
+  store.set("rapi_name", playerName());
+  $("home").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  buildLevel();
+  showGuide();
+}
+
+function buildLevel(){
+  const lv = LEVELS[levelIndex];
+  score = 0; moves = 0; combo = 0; bestCombo = 0;
+  hintsLeft = HINTS_PER_LEVEL; remaining = lv.items.length;
+  timeLeft = lv.seconds; playing = false; selected = null;
+  clearInterval(timerId);
+  $("roomTitle").textContent = "Room " + (levelIndex+1) + ", " + lv.name;
+  $("roomSub").textContent = lv.sub;
+  updateHud();
+
+  const shelves = $("shelves");
+  shelves.style.gridTemplateColumns = "repeat(" + lv.bins.length + ", 1fr)";
+  shelves.innerHTML = "";
+  lv.bins.forEach((name, bi) => {
+    const shelf = document.createElement("div");
+    shelf.className = "shelf";
+    shelf.dataset.bin = bi;
+    const perBin = lv.items.filter(it => it.bin === bi).length;
+    shelf.innerHTML = '<div class="shelf-name">' + name + '</div><div class="slots">' +
+      Array.from({length: perBin}, () => '<div class="slot-empty"></div>').join("") + '</div>';
+    shelf.addEventListener("click", () => { if(selected) tryPlace(selected, bi); });
+    shelves.appendChild(shelf);
+  });
+
+  const mat = $("mat");
+  mat.innerHTML = "";
+  const items = shuffle(lv.items.slice());
+  const cols = 3, rows = Math.ceil(items.length / cols);
+  mat.style.height = (rows * 124 + 28) + "px";
+  items.forEach((it, idx) => {
+    const el = document.createElement("div");
+    el.className = "item";
+    el.dataset.bin = it.bin;
+    el.dataset.label = it.label;
+    el.innerHTML = icon(it.icon) + '<div class="label">' + it.label + '</div>';
+    const col = idx % cols, row = Math.floor(idx / cols);
+    const x = 4 + col * 33 + (Math.random()*4 - 2);
+    const y = 4 + row * (92 / rows) + (Math.random()*3 - 1.5);
+    el.style.left = x + "%";
+    el.style.top = y + "%";
+    el.style.transform = "rotate(" + (Math.random()*10 - 5).toFixed(1) + "deg)";
+    el.dataset.homeLeft = x + "%";
+    el.dataset.homeTop = y + "%";
+    el.dataset.homeTransform = el.style.transform;
+    mat.appendChild(el);
+    makeDraggable(el);
+  });
+}
+
+function showGuide(){
+  $("guideTitle").textContent = LEVELS[levelIndex].name;
+  $("guide").classList.remove("hidden");
+  const bar = $("guideBar");
+  bar.style.transition = "none";
+  bar.style.transform = "scaleX(1)";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bar.style.transition = "transform " + GUIDE_SECONDS + "s linear";
+    bar.style.transform = "scaleX(0)";
+  }));
+  clearTimeout(showGuide.t);
+  showGuide.t = setTimeout(beginPlay, GUIDE_SECONDS * 1000);
+}
+function beginPlay(){
+  if(playing) return;
+  clearTimeout(showGuide.t);
+  $("guide").classList.add("hidden");
+  playing = true;
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    timeLeft--;
+    updateHud();
+    if(timeLeft <= 0) finishLevel(false);
+  }, 1000);
+}
+
+function updateHud(){
+  $("timer").textContent = fmtTime(Math.max(0, timeLeft));
+  $("score").textContent = score;
+  $("timerPill").classList.toggle("low", timeLeft <= 10 && playing);
+  $("hintBtn").textContent = hintsLeft > 0 ? "\u{1F4A1}" : "\u{1F6AB}";
+}
+
+function shelfAt(x, y){
+  let found = null;
+  document.querySelectorAll(".shelf").forEach(s => {
+    const r = s.getBoundingClientRect();
+    if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = s;
+    s.classList.toggle("hot", s === found);
+  });
+  return found;
+}
+function clearHot(){ document.querySelectorAll(".shelf").forEach(s => s.classList.remove("hot")); }
+
+function makeDraggable(el){
+  let startX, startY, origLeft, origTop, moved;
+  el.addEventListener("pointerdown", e => {
+    if(!playing) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect();
+    startX = e.clientX; startY = e.clientY; moved = false;
+    origLeft = r.left; origTop = r.top;
+    el.dataset.w = r.width;
+  });
+  el.addEventListener("pointermove", e => {
+    if(!playing || startX === undefined) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if(!moved && Math.hypot(dx, dy) > 8){
+      moved = true;
+      el.classList.add("dragging");
+      el.classList.remove("selected");
+      if(selected === el) selected = null;
+      el.style.position = "fixed";
+      el.style.width = el.dataset.w + "px";
+      el.style.transform = "rotate(0deg) scale(1.06)";
+      el.style.margin = "0";
+    }
+    if(moved){
+      el.style.left = (origLeft + dx) + "px";
+      el.style.top = (origTop + dy) + "px";
+      shelfAt(e.clientX, e.clientY);
+    }
+  });
+  const end = e => {
+    if(startX === undefined) return;
+    const wasMoved = moved;
+    startX = undefined;
+    clearHot();
+    if(!playing) return;
+    if(!wasMoved){
+      document.querySelectorAll(".item.selected").forEach(x => x.classList.remove("selected"));
+      if(selected === el){ selected = null; }
+      else { selected = el; el.classList.add("selected"); }
+      return;
+    }
+    el.classList.remove("dragging");
+    const shelf = shelfAt(e.clientX, e.clientY);
+    clearHot();
+    if(shelf){
+      tryPlace(el, Number(shelf.dataset.bin));
+    } else {
+      sendHome(el);
+    }
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+
+function sendHome(el){
+  el.classList.add("returning");
+  el.style.position = "absolute";
+  el.style.width = "";
+  el.style.left = el.dataset.homeLeft;
+  el.style.top = el.dataset.homeTop;
+  el.style.transform = el.dataset.homeTransform;
+  setTimeout(() => el.classList.remove("returning"), 260);
+}
+
+function tryPlace(el, bin){
+  if(!playing || !el.isConnected) return;
+  moves++;
+  if(Number(el.dataset.bin) === bin){
+    combo++;
+    bestCombo = Math.max(bestCombo, combo);
+    const gained = BASE_POINTS + (combo - 1) * 10;
+    score += gained;
+    if(combo >= 3) showCombo(combo, gained);
+    const shelf = document.querySelector('.shelf[data-bin="' + bin + '"] .slots');
+    const empty = shelf.querySelector(".slot-empty");
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = el.dataset.label;
+    if(empty) empty.replaceWith(chip); else shelf.appendChild(chip);
+    if(selected === el) selected = null;
+    el.remove();
+    remaining--;
+    updateHud();
+    if(remaining === 0) finishLevel(true);
+  } else {
+    combo = 0;
+    score = Math.max(0, score - WRONG_COST);
+    el.classList.remove("selected");
+    if(selected === el) selected = null;
+    sendHome(el);
+    el.classList.add("shake");
+    setTimeout(() => el.classList.remove("shake"), 320);
+    updateHud();
+  }
+}
+
+function showCombo(n, gained){
+  document.querySelectorAll(".combo").forEach(c => c.remove());
+  const c = document.createElement("div");
+  c.className = "combo";
+  c.textContent = "Combo x" + n + "  +" + gained;
+  document.body.appendChild(c);
+  setTimeout(() => c.remove(), 1100);
+}
+
+function finishLevel(won){
+  if(!playing) return;
+  playing = false;
+  clearInterval(timerId);
+  const lv = LEVELS[levelIndex];
+  let finalScore = score;
+  if(won){
+    finalScore += timeLeft * TIME_BONUS_PER_SECOND;
+    if(!best[levelIndex] || finalScore > best[levelIndex]){
+      best[levelIndex] = finalScore;
+      store.set("rapi_best", best);
+    }
+    if(levelIndex + 2 > unlocked && levelIndex + 1 < LEVELS.length){
+      unlocked = levelIndex + 2;
+      store.set("rapi_unlocked", unlocked);
+    }
+    board.push({name: playerName(), score: finalScore});
+    board.sort((a,b) => b.score - a.score);
+    board = board.slice(0, 20);
+    store.set("rapi_board", board);
+  }
+  $("resultTitle").textContent = won ? lv.name + " is tidy" : "Time is up";
+  $("resultText").textContent = won
+    ? "Every item is on its shelf. " + playerName() + ", that room can breathe again."
+    : remaining + (remaining === 1 ? " item is" : " items are") + " still on the mat. Run it back, you were close.";
+  $("rScore").textContent = finalScore;
+  $("rTime").textContent = Math.max(0, timeLeft) + "s";
+  $("rMoves").textContent = moves;
+  $("rBest").textContent = "x" + Math.max(1, bestCombo);
+  $("nextBtn").classList.toggle("hidden", !(won && levelIndex + 1 < LEVELS.length));
+  $("result").classList.remove("hidden");
+  updateHud();
+}
+
+$("diceBtn").addEventListener("click", () => { $("playerName").value = randomName(); });
+$("startBtn").addEventListener("click", () => startLevel(Math.min(unlocked, LEVELS.length) - 1));
+$("guideBtn").addEventListener("click", beginPlay);
+$("backBtn").addEventListener("click", () => {
+  playing = false; clearInterval(timerId); clearTimeout(showGuide.t);
+  $("guide").classList.add("hidden");
+  renderHome();
+});
+$("hintBtn").addEventListener("click", () => {
+  if(!playing || hintsLeft <= 0) return;
+  const item = document.querySelector(".mat .item");
+  if(!item) return;
+  hintsLeft--;
+  score = Math.max(0, score - HINT_COST);
+  item.classList.add("hinting");
+  const shelf = document.querySelector('.shelf[data-bin="' + item.dataset.bin + '"]');
+  shelf.classList.add("hinting");
+  setTimeout(() => { item.classList.remove("hinting"); shelf.classList.remove("hinting"); }, 1400);
+  updateHud();
+});
+$("nextBtn").addEventListener("click", () => { $("result").classList.add("hidden"); startLevel(levelIndex + 1); });
+$("retryBtn").addEventListener("click", () => { $("result").classList.add("hidden"); startLevel(levelIndex); });
+$("homeBtn").addEventListener("click", () => { $("result").classList.add("hidden"); renderHome(); });
+
+$("playerName").value = store.get("rapi_name", "") || randomName();
+renderHome();
+</script>
+</body>
+</html>
